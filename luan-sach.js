@@ -79,7 +79,7 @@
     if (!T) return { tot, kieng, nhac, thieu: true };
     nguoi = nguoi || {};
     const nam = am.year, chiN = chiNam(nam), canChiNgay = CAN[(j + 9) % 10] + " " + CHI[(j + 1) % 12];
-    const xung = (y, ai) => { if (y && (T.xungTuoi.bang[ccNamSinh(y)] || []).includes(canChiNgay)) kieng.push({ t: `Ngày ${canChiNgay} xung tuổi ${ai} (${ccNamSinh(y)})`, muc: "hung", lon: 1, trang: T.xungTuoi.trang }); };
+    const xung = (y, ai) => { if (y && (T.xungTuoi.bang[canChiNgay] || []).includes(ccNamSinh(y))) kieng.push({ t: `Ngày ${canChiNgay} xung tuổi ${ai} (${ccNamSinh(y)})`, muc: "hung", lon: 1, trang: "TT tr.137–140" }); };
     const tamTai = (y, ai) => { if (y && (T.tamTai[chiNam(y)] || []).includes(chiN)) kieng.push({ t: `Năm ${chiN}: ${ai} tuổi ${chiNam(y)} gặp Tam tai — tránh việc lớn mới khởi`, muc: "hung", trang: T.tamTai.trang }); };
     if (viecId === "cuoihoi") {
       /* Châu đường không cần tuổi: chỉ luận tháng đủ thiếu, không luận tiết khí */

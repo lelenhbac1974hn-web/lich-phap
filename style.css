@@ -1603,4 +1603,11 @@ html[data-co] .dg-gio b{font-size:13px}
   .sx-chan .nut-chinh{padding:10px;font-size:14px}
 }
 #v-truoc{margin-right:4px}
-\n.dg-muc,.dg-ly{cursor:pointer}\n
+.dg-muc,.dg-ly{cursor:pointer}
+.xh-dau{padding:4px 16px 0;font-size:13px;color:var(--muc-2);line-height:1.4}
+.xh-chon{border:0;background:none;color:var(--chinh-dam);cursor:pointer;padding:4px 0;min-height:38px;font:600 14px var(--chu);text-decoration:underline;text-underline-offset:3px}
+#xh-form select,#xh-form input{width:44%;min-height:42px;border-radius:8px;border:1px solid var(--vien);font:inherit;font-size:16px;color:var(--muc);background:var(--the)}
+#xh-form output{color:var(--chinh-dam)}
+#xh-form output:empty{display:none}
+@media(max-width:760px) and (max-height:620px){#mat-gio:has(.xh-dau){overflow-y:auto}#mat-gio:has(.xh-dau)>.dg-ds{flex:none;overflow:visible}}
+.xh-luu{display:block;color:var(--son);font-weight:600;font-size:12px;margin-top:3px}

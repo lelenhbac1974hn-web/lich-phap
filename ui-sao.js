@@ -92,7 +92,7 @@ function dongTam(nguoiDung) {
 document.addEventListener("keydown", e => { if (e.key === "Escape") dongTam(true); });
 
 /* ── Giới thiệu chương trình · căn cứ xem sao · tài liệu ── */
-const PHIEN_BAN = "1.48.0";
+const PHIEN_BAN = "1.49.0";
 /* Menu hệ thống (bấm logo 曆): danh sách mục, mỗi mục mở một trang con có nút quay lại.
    Thêm tùy chọn sau này: thêm một dòng vào MENU và nội dung trang trong trangMenu. */
 const MENU = [
@@ -131,7 +131,7 @@ function trangMenu(id) {
       const ram = layNhacRam(), nam = layNamSinh(), tuoi = nam == null ? -1 : (nam + 8) % 12;
       return muc("Rằm và mồng Một", chip("data-nhac-ram", "0", "Tắt", !ram) + chip("data-nhac-ram", "1", "Nhắc trước 1 ngày", ram),
           ram ? "Ngày 14 và ngày cuối tháng âm, tờ lịch ghi một dòng nhắc; lịch tháng có chấm xanh." : "Bật để tờ lịch nhắc trước ngày rằm và mồng Một một ngày.")
-        + `<section class="mn-nhom"><h4>Tuổi xung</h4>
+        + `<section class="mn-nhom"><h4>Xung theo con giáp</h4>
           <div class="mn-nam"><label for="mn-nam-sinh">Năm sinh</label>
             <input id="mn-nam-sinh" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Ví dụ 1974" value="${nam || ""}" autocomplete="off">
             <button type="button" class="nut nho" data-luu-nam>${ic("luu")}<span>Lưu</span></button>

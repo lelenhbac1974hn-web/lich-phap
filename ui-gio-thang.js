@@ -219,18 +219,18 @@ function veMatGio(x) {
     const nguon = ["hoàng đạo: Thông Thư tr.45–47"].concat(xh ? ["đón giờ đi: Thông Thư tr.117–119"] : [],
       ph.tot.concat(ph.xau).map(p => `${chuThuong(p.ten)}: ${(p.nguon || "").replace(/\s*\(.*\)$/, "")}`), xh && ph.huong ? ["hướng đi theo giờ: Ngọc hạp ký chữ Hán, quyển 3, tr.55"] : []);
     const luan = mo && !ph.duCanCu ? '<div class="dg-luan"><p>Thiếu dữ liệu phép giờ cho việc đang chọn.</p></div>' : mo ? `<div class="dg-luan">
-        <p class="dg-ket"><b>${esc(tenViec)} · ${m[0]}</b> (${g.khung} giờ). ${ph.xau.length
+        ${xh ? XuatHanh.chiTiet(x,jG,g,ph,m) : `<p class="dg-ket"><b>${esc(tenViec)} · ${m[0]}</b> (${g.khung} giờ). ${ph.xau.length
           ? `Phạm ${ph.xau.map(p => p.ten).join(", ")}, nên ${ph.tran === 0 ? "tránh hẳn giờ này" : "chọn giờ khác"}.`
           : m[1] === "b2" ? "Có thể cân nhắc giờ tốt hơn trong ngày."
           : ["b0","b1"].includes(m[1]) ? "Nên chọn giờ khác trong ngày."
-          : "Đây là khung giờ thuận theo các phép đang xét."}</p>
+          : "Đây là khung giờ thuận theo các phép đang xét."}</p>`}
         <p>Giờ <b>${g.can} ${g.chi}</b> thuộc ${g.hd ? "hoàng đạo" : "hắc đạo"}. Theo dân gian, thần <b>${g.than}</b> ${chuThuong(Y_THAN[g.than] || "")}</p>
         ${xh ? `<p>Riêng phép đón giờ đi (Lục nhâm) cho cung <b>${ln.t}</b>, ${ln.tot ? "thuận" : "kém thuận"} cho xuất hành.</p>` : ""}
         ${xh ? `<p class="dg-tho">${ln.y[0]},<br>${ln.y[1]}.<br>${ln.y[2]},<br>${ln.y[3]}.</p>` : ""}
         ${ph.tot.length ? `<p>Giờ này còn là ${ph.tot.map(p => `<b>${chuThuong(p.ten)}</b> — ${p.loi}`).join("; ")}.</p>` : ""}
         ${ph.xau.length ? `<p class="dg-pham">Điều kỵ theo giờ · ${ph.xau.map(p => `<b>${p.ten}</b>${p.han ? ` ${p.han}` : ""} — ${p.loi}`).join("; ")}.</p>` : ""}
         ${xh && ph.huong ? `<p>Hướng xuất hành theo giờ · ${ph.huong}.</p>` : ""}
-        <p class="dg-xung">Giờ xung tuổi <b>${g.xung}</b></p>
+        <p class="dg-xung">Giờ xung con giáp <b>${g.xung}</b></p>
         <p class="dg-nguon">Theo ${nguon.join(" · ")}.</p>
       </div>` : "";
     return `<li class="dg-dong${dang ? " dang" : ""}${mo ? " mo" : ""}"${dang ? ` style="--troi:${(troi * 100).toFixed(0)}%"` : ""}>
@@ -238,14 +238,15 @@ function veMatGio(x) {
         <b>${g.can} ${g.chi}</b><small>${window.BieuTuong.conGiap(g.i)}${g.khung}</small></button>
       <div class="dg-giua">
         <div class="dg-muc ${m[1]}"><strong>${m[0]}</strong>${dang ? "<em>đang diễn ra</em>" : ""}</div>
-        <div class="dg-ly">${ly}</div>${luan}
+        <div class="dg-ly">${ly}${xh?XuatHanh.dong(x,g,ph):""}</div>${luan}
       </div></li>`;
   }).join("");
   const ds = document.querySelector("#mat-gio .dg-ds"), giu = ds ? ds.scrollTop : 0;
   /* Đầu tờ (đồng hồ, việc và số giờ tốt, hướng của ngày) đứng yên; chỉ danh sách 12 giờ cuộn */
   $("mat-gio").innerHTML = `
     <div class="tg-dau dg-dau"><div class="dg-td"><h3>Giờ trong ngày</h3><span class="dg-phu">${nhanNgay(x.j, true)} · ${nhanAm(x.j)} · ${jG !== x.j ? "từ 23 giờ sang ngày" : "ngày"} ${ccNgay(jG)}</span></div>${dongHo}</div>
-    <p class="dg-tom">${esc(tenViec)}: <b>${PH[0].duCanCu ? tot.length + " giờ tốt" : "Không đủ căn cứ"}</b>${tot.length ? " — " + tot.join(" · ") : ""}</p>
+    ${xh ? XuatHanh.dau(x,jG) : ""}
+    <p class="dg-tom">${xh ? "Xét riêng giờ" : esc(tenViec)}: <b>${PH[0].duCanCu ? tot.length + " giờ tốt" : "Không đủ căn cứ"}</b>${tot.length ? " — " + tot.join(" · ") : ""}</p>
     <div class="dg-huong"><span>Hỷ thần ngày <b>${HY_THAN[canNgay]}</b></span><span>Tài thần ngày <b>${TAI_THAN[canNgay]}</b></span><span>Ngày xung <b>${CHI[(chiNgay + 6) % 12]}</b>${window.BieuTuong.conGiap(chiNgay + 6)}</span><span>Khởi giờ <b>${CAN[(canNgay * 2) % 10]} Tý</b></span></div>
     <ol class="dg-ds">${hang}</ol>`;
   const moi = document.querySelector("#mat-gio .dg-ds");
@@ -297,7 +298,7 @@ function veTimNgay() {
     if (`${m}/${y}` !== thangTruoc) { thangTruoc = `${m}/${y}`; dong += `<li class="tn-td">Tháng ${m} · ${y}</li>`; }
     dong += `<li class="tn-dong${j === chonTim ? " sang" : ""}" data-tim-chon="${j}" tabindex="0">
       <button type="button" class="tn-so${thu === 0 ? " cn" : ""}" data-jd="${j}" aria-label="Mở tờ lịch ngày ${ngayVN(j)}"><b>${d}</b><small>${THU_NGAN[thu]}</small></button>
-      <span class="tn-nd"><b>${k === 0 ? "Hôm nay · " : k === 1 ? "Ngày mai · " : ""}${a.day}/${a.month}${a.leap ? " nhuận" : ""} âm</b>${ld.tot ? `<span>${esc(ld.tot)}</span>` : ""}${ld.luu ? `<em>Lưu ý: ${esc(ld.luu)}</em>` : ""}</span>
+      <span class="tn-nd"><b>${k === 0 ? "Hôm nay · " : k === 1 ? "Ngày mai · " : ""}${a.day}/${a.month}${a.leap ? " nhuận" : ""} âm</b>${ld.tot ? `<span>${esc(ld.tot)}</span>` : ""}${viec.id==="xuathanh" && XuatHanh.canhBao(j)?`<em>${XuatHanh.canhBao(j)}</em>`:""}${ld.luu ? `<em>Lưu ý: ${esc(ld.luu)}</em>` : ""}</span>
       <span class="tn-muc ${BAC_UI[b].lop}">${BAC_UI[b].t}<i></i></span></li>`;
   });
   el.innerHTML = `
