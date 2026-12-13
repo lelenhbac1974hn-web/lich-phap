@@ -124,7 +124,8 @@ document.addEventListener("click", e => {
     ve();
     return;
   }
-  const b = e.target.closest("[data-buoc],[data-jd],[data-thang],[data-viec],[data-tab],[data-gio],[data-mo-to]");
+  const b = e.target.closest(".dg-muc,.dg-ly")?.closest(".dg-dong")?.querySelector("[data-gio]")
+    || e.target.closest("[data-buoc],[data-jd],[data-thang],[data-viec],[data-tab],[data-gio],[data-mo-to]");
   if (!b) return;
   /* Lịch tháng: chạm ô chỉ chọn ngày (tóm tắt hiện dưới lưới); chạm lần nữa vào ô đang chọn hoặc nút "Mở tờ lịch" mới sang tờ lịch */
   if (b.dataset.moTo !== undefined) { moToLich(); return; }
