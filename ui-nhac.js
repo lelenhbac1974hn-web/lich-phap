@@ -560,6 +560,8 @@ function chuanViec(v) {
     truocPhut: so(v.truocPhut, 0, 1440) ? v.truocPhut : 0,
     uuTien: so(v.uuTien, 0, 3) ? v.uuTien : 0,
     lap: LAP[v.lap] ? v.lap : "khong",
+    ngayNeo: (v.lap === "thang" || v.lap === "nam") && so(v.jd,2415021,2524593)
+      ? (so(v.ngayNeo,1,31) ? v.ngayNeo : jdToDate(v.jd)[0]) : null,
     ghi: typeof v.ghi === "string" ? v.ghi.slice(0, 500) : "", bieu: bieuHopLe(v.bieu),
     xong: !!v.xong, xongLuc: Number(v.xongLuc) || null, taoLuc: Number(v.taoLuc) || Date.now(), daBao: !!v.daBao
   };
@@ -778,7 +780,7 @@ function ngayLapTiep(v) {
   let mo = t.mm + (v.lap === "thang" ? 1 : 0), y = t.yy + (v.lap === "nam" ? 1 : 0);
   if (mo > 12) { mo = 1; y++; }
   const dai = jdFromDate(1, mo === 12 ? 1 : mo + 1, mo === 12 ? y + 1 : y) - jdFromDate(1, mo, y);
-  return jdFromDate(Math.min(t.dd, dai), mo, y);
+  return jdFromDate(Math.min(v.ngayNeo ?? t.dd, dai), mo, y);
 }
 
 /* ── Thông báo tạm có nút Hoàn tác ── */
@@ -882,7 +884,7 @@ function capNhatViec(id, sua) {
   if (i < 0) return null;
   const truoc = { ...viec[i] };
   viec[i] = chuanViec({ ...viec[i], ...sua });
-  if ("jd" in sua || "gio" in sua || "truocPhut" in sua) viec[i].daBao = false;
+  if (["jd","gio","truocPhut"].some(k => viec[i][k] !== truoc[k])) viec[i].daBao = false;
   return luuViec() ? truoc : null;
 }
 function tichViec(id) {
@@ -893,6 +895,7 @@ function tichViec(id) {
   if (v.xong) { capNhatViec(id, { xong: false, xongLuc: null }); ve(); return; }
   if (v.lap !== "khong") {
     const tiep = ngayLapTiep(v);
+    if (tiep > JD_MAX) { baoTam("Lần tới ngoài phạm vi lịch. Đã giữ nguyên việc."); return; }
     if (!capNhatViec(id, { jd: tiep })) return;
     ve();
     baoTam(`Đã xong “${esc(v.ten)}” · lần tới ${nhanNgayViec(tiep)}`, hoan);
@@ -1106,6 +1109,7 @@ function ganViec() {
     const du = { ten, truocPhut: $("v-gio").value ? Number($("v-truoc").value) : 0, jd: oSangJd($("v-ngay").value), gio: $("v-gio").value || null, uuTien: docUu(), lap: $("v-lap").value, ghi: $("v-ghi").value, bieu: docBieu("v-bieu") };
     if (du.lap !== "khong" && du.jd == null) du.jd = jdHomNay();
     let id;
+    if (viecSua && (du.jd !== viecGoc.jd || du.lap !== viecGoc.lap)) du.ngayNeo = null;
     if (viecSua) { if (!capNhatViec(viecSua, du)) return; id = viecSua; baoTam(`Đã lưu “${esc(ten)}”`); }
     else { const v = chuanViec(du); viec.push(v); if (!luuViec()) return; id = v.id; }
     const vMoi = viec.find(v => v.id === id);
