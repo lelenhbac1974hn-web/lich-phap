@@ -199,6 +199,7 @@ function veMatGio(x) {
   const canNgay = (jG + 9) % 10, chiNgay = (jG + 1) % 12;
   const PH = phepCuaGio(jG, aG, viec.id);
   const dong = gio.map(g => { const ln = lucNham(aG, g.i), ph = PH[g.i]; return { g, ln, ph, m: MUC_GIO[mucGio(g, ln, viec.id, ph)] || ["Không đủ căn cứ", ""] }; });
+  const ss=xh && XuatHanh.soSanh(x,jG,dong);
   const tot = dong.filter(r => r.m[1] === "b3" || r.m[1] === "b4").map(r => r.g.chi);
   /* Đồng hồ nhỏ: mặt kim + số giờ, cùng giờ can chi hiện tại và mức của nó */
   let dongHo = "", troi = 0;
@@ -237,8 +238,8 @@ function veMatGio(x) {
       <button type="button" class="dg-gio" data-gio="${g.i}" aria-expanded="${mo}" aria-label="Giờ ${g.can} ${g.chi}, ${g.khung} giờ, ${m[0]}">
         <b>${g.can} ${g.chi}</b><small>${window.BieuTuong.conGiap(g.i)}${g.khung}</small></button>
       <div class="dg-giua">
-        <div class="dg-muc ${m[1]}"><strong>${m[0]}</strong>${dang ? "<em>đang diễn ra</em>" : ""}</div>
-        <div class="dg-ly">${ly}${xh?XuatHanh.dong(x,g,ph):""}</div>${luan}
+        <div class="dg-muc ${m[1]}"><strong>${m[0]}</strong>${ss?`<small>giờ chung</small>`:""}${dang ? "<em>đang diễn ra</em>" : ""}</div>
+        <div class="dg-ly">${ss?XuatHanh.dongSoSanh(ss.ds[g.i]):""}${!ss||mo?ly:""}${xh&&!ss?XuatHanh.dong(x,g,ph):""}</div>${luan}
       </div></li>`;
   }).join("");
   const ds = document.querySelector("#mat-gio .dg-ds"), giu = ds ? ds.scrollTop : 0;
@@ -246,9 +247,9 @@ function veMatGio(x) {
   $("mat-gio").innerHTML = `
     <div class="tg-dau dg-dau"><div class="dg-td"><h3>Giờ trong ngày</h3><span class="dg-phu">${nhanNgay(x.j, true)} · ${nhanAm(x.j)} · ${jG !== x.j ? "từ 23 giờ sang ngày" : "ngày"} ${ccNgay(jG)}</span></div>${dongHo}</div>
     ${xh ? XuatHanh.dau(x,jG) : ""}
-    <p class="dg-tom">${xh ? "Xét riêng giờ" : esc(tenViec)}: <b>${PH[0].duCanCu ? tot.length + " giờ tốt" : "Không đủ căn cứ"}</b>${tot.length ? " — " + tot.join(" · ") : ""}</p>
-    <div class="dg-huong"><span>Hỷ thần ngày <b>${HY_THAN[canNgay]}</b></span><span>Tài thần ngày <b>${TAI_THAN[canNgay]}</b></span><span>Ngày xung <b>${CHI[(chiNgay + 6) % 12]}</b>${window.BieuTuong.conGiap(chiNgay + 6)}</span><span>Khởi giờ <b>${CAN[(canNgay * 2) % 10]} Tý</b></span></div>
-    <ol class="dg-ds">${hang}</ol>`;
+    ${ss ? ss.head : `<p class="dg-tom">${xh ? "Xét riêng giờ" : esc(tenViec)}: <b>${PH[0].duCanCu ? tot.length + " giờ tốt" : "Không đủ căn cứ"}</b>${tot.length ? " — " + tot.join(" · ") : ""}</p>
+    <div class="dg-huong"><span>Hỷ thần ngày <b>${HY_THAN[canNgay]}</b></span><span>Tài thần ngày <b>${TAI_THAN[canNgay]}</b></span><span>Ngày xung <b>${CHI[(chiNgay + 6) % 12]}</b>${window.BieuTuong.conGiap(chiNgay + 6)}</span><span>Khởi giờ <b>${CAN[(canNgay * 2) % 10]} Tý</b></span></div>`}
+    <ol class="dg-ds${ss?" ss-ds":""}">${hang}</ol>`;
   const moi = document.querySelector("#mat-gio .dg-ds");
   if (dgCuon === st.jd) moi.scrollTop = giu; else cuonToiGio();
 }

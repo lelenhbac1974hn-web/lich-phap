@@ -1611,3 +1611,13 @@ html[data-co] .dg-gio b{font-size:13px}
 #xh-form output:empty{display:none}
 @media(max-width:760px) and (max-height:620px){#mat-gio:has(.xh-dau){overflow-y:auto}#mat-gio:has(.xh-dau)>.dg-ds{flex:none;overflow:visible}}
 .xh-luu{display:block;color:var(--son);font-weight:600;font-size:12px;margin-top:3px}
+
+.ss-kq{font-size:13px;padding:8px 16px;background:var(--chinh-nhat);line-height:1.45;border-block:1px solid var(--vien)}
+.ss-kq b{font-size:14px;color:var(--chinh-dam)}
+.ss-kq small,.ss-ds .dg-muc small{color:var(--muc-2);font-size:12px}
+.ss-ds .dg-giua{padding-block:8px}
+.ss-ds .dg-muc{flex-wrap:wrap;gap:3px 6px}
+.ss-huong{display:block;font-weight:600}
+.ss-ky{color:var(--son)}
+.ss-hop{color:var(--b3)}
+#xh-form input[type=date]{width:60%;min-width:0}
