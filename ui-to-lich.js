@@ -39,7 +39,7 @@ function veToLich(x) {
       <div class="gay" aria-hidden="true">${lo}</div>
       <header class="tl-dau">
         <button class="lat" data-buoc="-1" type="button" aria-label="Ngày trước">‹</button>
-        <div class="tl-thang"><span>Tháng</span><b>${hai(x.mm)}</b><span>${x.yy}</span></div>
+        <div class="tl-thang" role="button" tabindex="0" data-doi-ngay aria-label="Chọn ngày, tháng và năm"><span>Tháng</span><b>${hai(x.mm)}</b><span>${x.yy}</span></div>
         <button class="lat" data-buoc="1" type="button" aria-label="Ngày sau">›</button>
       </header>
       <div class="tl-than">

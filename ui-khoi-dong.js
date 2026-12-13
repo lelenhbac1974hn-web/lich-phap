@@ -111,13 +111,11 @@ document.addEventListener("click", e => {
   const lt = e.target.closest("[data-luan]");
   if (lt) { doiLuan(lt.dataset.luan); return; }
   const tk = e.target.closest("[data-tim-khoang],[data-tim-muc]");
-  if (tk) { if (tk.dataset.timKhoang) st.timKhoang = +tk.dataset.timKhoang; if (tk.dataset.timMuc) st.timMuc = +tk.dataset.timMuc; veTimNgay(); return; }
+  if (tk) { if (tk.dataset.timKhoang) { st.timTu = null; st.timKhoang = +tk.dataset.timKhoang; } if (tk.dataset.timMuc) st.timMuc = +tk.dataset.timMuc; veTimNgay(); return; }
   const dt = e.target.closest("[data-tim-chon]");
-  if (dt && !e.target.closest("[data-jd]")) {
+  if (dt) {
     st.timChon = +dt.dataset.timChon;
-    document.querySelectorAll(".tn-dong.sang").forEach(d => d.classList.remove("sang"));
-    dt.classList.add("sang");
-    return;
+    den(st.timChon); doiTab("ngay"); return;
   }
   const k = e.target.closest("[data-kieu]");
   if (k) {
@@ -232,3 +230,44 @@ setTimeout(() => { if (typeof taiBaiSao === "function") taiBaiSao(); }, 4000);
     chay(0, xa, () => setTimeout(() => chay(xa, 0), 350));
   }, 1600);
 })();
+
+function chonKhoangNgay() {
+  const tu = st.timTu ?? jdHomNay();
+  const denNgay = Math.min(JD_MAX, tu + (st.timKhoang || 92) - 1);
+  const gioiHan = 'min="1900-01-01" max="2199-12-31" required';
+  const lop = moTam(`<form class="tim-form">
+    <h3>Khoảng ngày cần tìm</h3>
+    <label>Từ ngày <input type="date" name="tu" ${gioiHan} value="${jdSangO(tu)}"></label>
+    <label>Đến ngày <input type="date" name="den" ${gioiHan} value="${jdSangO(denNgay)}"></label>
+    <p role="alert"></p><button class="nut nut-chinh">Tìm ngày</button></form>`);
+  lop.querySelector("form").onsubmit = e => {
+    e.preventDefault();
+    const o = e.target.elements;
+    const dau = oSangJd(o.tu.value), so = oSangJd(o.den.value) - dau + 1;
+    if (so < 1 || so > 366) {
+      e.target.querySelector("p").textContent = so < 1 ? "Ngày cuối phải từ ngày đầu trở đi." : "Chọn tối đa 366 ngày mỗi lần.";
+      return;
+    }
+    st.timTu = dau; st.timKhoang = so; st.timChon = null;
+    dongTam(true); veTimNgay();
+  };
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#tim-tuy-chon")) chonKhoangNgay();
+  if (e.target.closest("[data-doi-ngay]")) {
+    const o = $("o-ngay");
+    if (o.showPicker) o.showPicker(); else o.click();
+  }
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-tim-chon],.tl-thang[data-doi-ngay]")) {
+    e.preventDefault(); e.target.click();
+  }
+});
+$("sao-luu-nhanh").onclick = () => {
+  const lop = moTam(`<div class="tim-form"><h3>Sao lưu và nhập</h3>
+    <p>Tệp gồm việc, ngày lặp lại, nhắc rằm và năm sinh.</p>
+    <button type="button" class="nut" data-tep="n-xuat">Xuất ra tệp</button>
+    <button type="button" class="nut" data-tep="n-nhap">Nhập từ tệp</button></div>`);
+  lop.querySelectorAll("[data-tep]").forEach(b => b.onclick = () => { dongTam(true); $(b.dataset.tep).click(); });
+};

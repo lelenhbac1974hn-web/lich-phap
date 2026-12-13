@@ -1558,3 +1558,48 @@ html[data-co] .dg-gio b{font-size:13px}
 .mn-bao .cg{width:18px;height:18px;vertical-align:-4px;color:var(--chinh-dam)}
 .mn-bao.loi{color:var(--son)}
 .tl-ghi .ic .cg{width:1em;height:1em}
+
+/* Các lựa chọn nhập liệu dùng lại màu và kiểu chữ của ứng dụng. */
+.nhan-menu{font:600 13px var(--chu);color:var(--chinh-dam)}
+.nhac-nhanh{display:flex;flex:none;gap:10px;justify-content:space-between;padding:0 12px}
+.nhac-nhanh button,#tim-tuy-chon,[data-doi-ngay]{color:var(--chinh-dam);background:none;border:0;cursor:pointer;font:inherit}
+.nhac-nhanh button,#tim-tuy-chon{min-height:40px;font:600 13px var(--chu);text-decoration:underline;text-underline-offset:3px}
+#tim-tuy-chon{display:block;padding:0}
+.tim-form{display:grid;gap:14px;padding:24px 18px}
+.tim-form label{display:flex;align-items:center;justify-content:space-between}
+.tim-form input,.tam-soan input[type=time],#v-truoc,#n-truoc,.so-ngay input{font:500 16px var(--chu);color:var(--muc);background:transparent;border:1px solid var(--vien);border-radius:8px;min-height:40px;padding:4px 8px}
+#v-truoc,#n-truoc{width:74px}
+.them-muc summary{padding:12px 10px 12px 86px;color:var(--chinh-dam);cursor:pointer;font:600 14px var(--chu)}
+#v-bao-som[hidden]{display:none}
+#v-bao-som>div{font-size:13px}
+#n-truoc-chon{flex-wrap:wrap}
+.tam-soan .lg button,.tam-soan .sx-gt,.tam-soan .sx-chip button{min-height:40px}
+#lich-thang .doi-thang .lat{width:42px;height:42px}
+.tn-dong,[data-chon],[data-viec-id]{cursor:pointer}
+@media(max-width:760px){
+  .thuong-hieu{gap:4px}
+  .thuong-hieu .ten{display:none}
+  .nhan-menu{font-size:12px}
+  .tam-soan .sx-go,.tam-soan .sx-o{font-size:16px}
+}
+
+.so-ngay:not([hidden]){display:flex;gap:12px;padding:8px 12px 8px 86px}
+.so-ngay input{display:block;width:76px}
+.so-ngay label{font-size:13px}
+
+@media(max-width:385px){
+  .ngay-viet small,#nut-hom-nay .ic{display:none}
+  #nut-hom-nay{padding:9px 10px}
+  .ngay-viet{padding:4px;font-size:14px}
+  .thuong-hieu{flex-shrink:0}
+  .tl-am{padding-inline:8px;gap:6px}
+  html body:not([data-kieu-to="e"]) .tl-am{grid-template-columns:36% minmax(0,1fr)}
+  .am-trai .trang{width:24px;height:24px}
+  .am-trai{gap:4px}
+  .am-phai{gap:3px 4px;padding-left:6px}
+  .am-phai dt,.am-thang{font-size:11px;white-space:normal}
+  .am-phai dd{white-space:normal;font-size:12px}
+  .sx-chan{gap:4px;padding-inline:10px}
+  .sx-chan .nut-chinh{padding:10px;font-size:14px}
+}
+#v-truoc{margin-right:4px}

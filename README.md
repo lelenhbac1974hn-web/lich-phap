@@ -131,3 +131,10 @@ Ngày dân sự dùng đồng hồ của thiết bị. Âm lịch tính theo UTC
 Nhắc → Xuất ra tệp tạo JSON phiên 3 chứa việc, ngày lặp lại, nhắc rằm và năm sinh. Cất bản sao ở nơi riêng. Nhập từ tệp cho xem số mục thêm, mục trùng và các thiết lập sẽ áp dụng trước khi xác nhận. Tệp phiên 2 hoặc mảng nhắc cũ giữ thiết lập hiện tại. Khôi phục ghi cả bộ trong một lần.
 
 `thoi-gian.js` xác định ngày dân sự và ngày Can Chi. `luan-gio.js` chấm giờ theo bảng `gio-phep.js`. `nhac-tu-dong.js` lập lời nhắc trên lịch. `kho-nhac.js` đọc dữ liệu cũ và lưu nguyên bộ. `worker.in` và `python tao_cache.py` tạo service worker từ mã băm tài nguyên. Khi đã tải đủ bản mới, đóng các cửa sổ Lịch Pháp rồi mở lại để chuyển phiên bản.
+
+## Cập nhật v1.47.0
+
+- Trong **Nhắc việc**, gõ “Họp giao ban 8h sáng mai”. Kiểm tra ngày và giờ hiện dưới câu vừa gõ. Ô đã chỉnh bằng tay được ưu tiên. Chọn giờ đến từng phút rồi nhập số phút báo trước từ 0 đến 1.440. Để 0 để báo đúng giờ. Cần để ứng dụng hoạt động. Trình duyệt có thể tạm dừng khi chạy nền.
+- Trong **Ngày lặp lại**, chọn loại, chạm ngày để gõ ngày và tháng hoặc chọn trên lưới. Nhập số ngày nhắc trước từ 0 đến 60. Ví dụ “Giỗ bố 20/10 âm, năm mất 2021 nhắc trước 2 ngày”. Có thể mở phần bên dưới để chọn biểu tượng hoặc ghi chú.
+- Chạm một dòng để mở chi tiết. **Nhắc tự động** và **Sao lưu và nhập** ở ngay đầu thẻ Nhắc. Nhập năm sinh rồi nhấn Enter để lưu. Đổi tùy chọn nhắc rằm vẫn giữ năm đang nhập.
+- Chạm tiêu đề tháng để chọn ngày. Trong **Tìm ngày**, chọn **Chọn khoảng ngày** để tìm trong 1 đến 366 ngày, tính cả hai đầu. Chạm dòng kết quả để mở tờ lịch.

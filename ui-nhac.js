@@ -56,6 +56,7 @@ const PHUT = [0, 10, 15, 20, 30, 45];
 function luoiGio(gio) {
   const [h, p] = gio ? gio.split(":").map(Number) : [null, null];
   return `<p>Giờ</p><div class="lg lg-gio">${[...Array(24)].map((_, i) => `<button type="button" class="${i === h ? "chon" : ""}" data-lg-h="${i}">${hai(i)}</button>`).join("")}</div>
+    <label>Nhập giờ và phút <input id="v-gio-tay" type="time" value="${gio || ""}" step="60"></label>
     <p>Phút</p><div class="lg lg-phut">${PHUT.map(x => `<button type="button" class="${x === p ? "chon" : ""}" data-lg-p="${x}">${hai(x)}</button>`).join("")}</div>
     ${gio ? `<button type="button" class="sx-lien" data-lg-bo>${ic("huy")}Không nhắc giờ</button>` : ""}`;
 }
@@ -138,8 +139,7 @@ function soNam(n, j) {
 const ngayGoc = n => `${n.ngay}/${n.thang} ${LOAI[n.loai].lich === "am" ? "âm lịch" : "dương lịch"}`;
 
 /* ── Khuôn dòng danh sách dùng chung (luật giao diện 5, 6): biểu tượng · tên · dòng phụ · một nhãn phải.
-   Danh sách nằm trên một trang sổ tay. Chạm dòng: dòng sáng lên (đánh dấu, không mở gì — tránh lẫn khi vuốt);
-   chạm biểu tượng đầu dòng (hoặc Enter): mở tấm trượt chi tiết. ── */
+   Chạm dòng hoặc nhấn Enter để mở chi tiết. */
 function dongSo(o) {
   return `<li class="dong-so${o.sang ? " sang" : ""}${o.lop ? " " + o.lop : ""}" ${o.attr} tabindex="0" aria-selected="${!!o.sang}">
     <button type="button" class="ds-bieu ds-mo" data-mo aria-label="Mở chi tiết: ${esc(o.ten)}">${o.bieu}</button>
@@ -241,12 +241,18 @@ function veSoanLap() {
   const loai = $("n-loai").value, am = LOAI[loai].lich === "am", ngay = docSoO("n-ngay"), thang = docSoO("n-thang");
   $("n-loai-chon").querySelectorAll("[data-loai]").forEach(b => b.classList.toggle("chon", b.dataset.loai === loai));
   $("n-truoc-chon").querySelectorAll("[data-truoc]").forEach(b => b.classList.toggle("chon", b.dataset.truoc === $("n-truoc").value));
-  const tenThang = thang ? (am ? THANG_AM[thang - 1] : thang) : "—";
+  const tenThang = thang ? (am ? THANG_AM[thang - 1] || "—" : thang) : "—";
   $("n-ngay-chon").innerHTML = ngay || thang ? `ngày <u>${ngay || "—"}</u> tháng <u>${tenThang}</u>${am ? "" : " dương"}` : `<span class="mo">Chọn ngày, tháng</span>`;
   $("n-ngay-chon").classList.toggle("dang-mo", luoiLapMo);
   $("n-luoi").hidden = !luoiLapMo;
+  $("n-chon-so").hidden = !luoiLapMo;
+  for (const key of ["ngay", "thang"]) {
+    const o = $("n-so-" + key);
+    o.disabled = !luoiLapMo;
+    if (o !== document.activeElement) o.value = $("n-" + key).value;
+  }
   if (luoiLapMo) {
-    const toiDa = am ? 30 : thang ? NGAY_TOI_DA[thang - 1] : 31;
+    const toiDa = am ? 30 : NGAY_TOI_DA[thang - 1] || 31;
     $("n-luoi").innerHTML = `<p>Ngày</p><div class="lg lg-ngay">${[...Array(toiDa)].map((_, i) => `<button type="button" class="${i + 1 === ngay ? "chon" : ""}" data-nd="${i + 1}">${i + 1}</button>`).join("")}</div>
       <p>${am ? "Tháng âm" : "Tháng dương"}</p><div class="lg lg-thang">${[...Array(12)].map((_, i) => `<button type="button" class="${i + 1 === thang ? "chon" : ""}" data-nt="${i + 1}">${am ? THANG_AM[i] : `Tháng ${i + 1}`}</button>`).join("")}</div>`;
   }
@@ -305,29 +311,35 @@ function phanTichLap(goc) {
 let chamLap = {}, loaiEp = null;
 function hieuNhapLap() {
   const g = $("n-cau").value.trim(), the = [];
-  if (!g) { $("n-hieu").innerHTML = ""; veSoanLap(); kiemNam(); return; }
-  const k = phanTichLap(g);
-  if (loaiEp) k.loai = loaiEp;
+  const cu = nhac.find(n => n.id === dangSua);
+  for (const khoa of ["ten", "ngay", "thang", "nam", "truoc", "loai"]) {
+    if (!chamLap[khoa]) $("n-" + khoa).value = cu?.[khoa] ?? ({truoc: 3, loai: "gio"}[khoa] ?? "");
+  }
+  if (!g && !$("n-ngay").value && !$("n-thang").value) { $("n-hieu").innerHTML = ""; datNhanForm(); kiemNam(); return; }
+  const k = g ? phanTichLap(g) : {loai:$("n-loai").value,coLoai:$("n-loai").value};
+  if (chamLap.loai) k.loai = $("n-loai").value;
+  else if (loaiEp) k.loai = loaiEp;
   const l = LOAI[k.loai];
   // Tự điền các ô người dùng chưa sửa tay
   if (!chamLap.ten && k.ten) $("n-ten").value = k.ten;
   if (!chamLap.loai) { $("n-loai").value = k.loai; datNhanForm(); }
-  if (!chamLap.ngay && k.ngay) $("n-ngay").value = k.ngay;
-  if (!chamLap.thang && k.thang) $("n-thang").value = k.thang;
+  if (!chamLap.ngay && (k.ngay != null || k.thang != null)) $("n-ngay").value = k.ngay;
+  if (!chamLap.thang && (k.ngay != null || k.thang != null)) $("n-thang").value = k.thang;
   if (!chamLap.nam && k.nam) $("n-nam").value = k.nam;
-  if (!chamLap.truoc && k.truoc != null) $("n-truoc").value = String([0, 1, 3, 7, 15].find(x => x >= k.truoc) ?? 15);
+  if (!chamLap.truoc && k.truoc != null) $("n-truoc").value = String(k.truoc);
   const [bieu, tenLoai] = k.coLoai === "gio" ? [ic("nen"), "Ngày giỗ"] : k.coLoai === "sinhnhat" ? [ic("banh"), "Sinh nhật"] : k.coLoai === "kyniem" ? [ic("nhan"), "Kỷ niệm"] : [ic("ghim"), "Sự kiện"];
-  the.push(`<span class="the-le">${bieu}${tenLoai} · ${l.lich === "am" ? "âm lịch" : "dương lịch"}</span>`);
+  the.push(`<span class="the-le">${bieu}${chamLap.loai ? l.ten : tenLoai} · ${l.lich === "am" ? "âm lịch" : "dương lịch"}</span>`);
   const loai = $("n-loai").value, ngay = +$("n-ngay").value, thang = +$("n-thang").value, nam = $("n-nam").value ? +$("n-nam").value : null;
   const thu = chuanHoa({ ten: $("n-ten").value || "x", loai, ngay, thang, nam, truoc: 3 });
-  if (hopLe(thu)) {
+  const saiNgay = nam != null && (l.lich === "am" ? lunar2Jd(ngay, thang, nam, false, TZ) == null : jdToDate(jdFromDate(ngay, thang, nam))[0] !== ngay);
+  if (hopLe(thu) && !saiNgay) {
     const j = lanToi(thu, jdHomNay()), t = j != null && ttNgay(j), dn = j != null && soNam(thu, j);
     the.push(`<span class="the-ngay">${ic("lich")}Hằng năm ${ngayGoc(thu)}${t ? ` · lần tới ${THU_NGAN[thuCuaJd(j)]} ${hai(t.dd)}/${hai(t.mm)}/${t.yy}` : ""}</span>`);
     if (dn) the.push(`<span class="the-lap">${dn}</span>`);
   } else if (k.ngay || k.thang) the.push(`<span class="the-uu p3">Ngày tháng chưa hợp lệ</span>`);
   else the.push(`<span class="the-uu">Thêm ngày, ví dụ “20/10 âm” hoặc “mùng 3 tháng chạp”</span>`);
   // Gợi ý đổi âm/dương khi câu không nói rõ
-  if (!k.am && !k.duong) {
+  if (g && !k.am && !k.duong) {
     if (loai === "sinhnhat") the.push(`<button type="button" class="goi-y" data-ep-loai="sukienam">Tính theo âm lịch</button>`);
     else if (loai === "sukien") the.push(`<button type="button" class="goi-y" data-ep-loai="sukienam">Tính theo âm lịch</button>`);
     else if (loai === "gio") the.push(`<button type="button" class="goi-y" data-ep-loai="sukien">Giỗ theo dương lịch</button>`);
@@ -342,7 +354,7 @@ function xoaForm() {
   chamLap = {}; loaiEp = null;
   if ($("n-hieu")) $("n-hieu").innerHTML = "";
   moForm(false);
-  $("f-nhac").reset();
+  $("f-nhac").reset(); $("n-them").open = false;
   /* Ô ẩn không về giá trị gốc khi reset: đặt lại tay */
   $("n-loai").value = "gio"; $("n-ngay").value = ""; $("n-thang").value = ""; $("n-truoc").value = "3";
   luoiLapMo = false;
@@ -353,13 +365,16 @@ function xoaForm() {
   datNhanForm();
 }
 function napForm(n) {
+  chamLap = {}; loaiEp = null;
+  $("n-cau").value = ""; $("n-hieu").textContent = "";
+  $("n-them").open = !!(n.ghi || n.bieu);
   dangSua = n.id;
   moForm(true);
   $("khung").scrollTop = 0;
   $("n-ten").value = n.ten; $("n-loai").value = n.loai;
   $("n-ngay").value = n.ngay; $("n-thang").value = n.thang;
   $("n-nam").value = n.nam == null ? "" : n.nam;
-  $("n-truoc").value = [0, 1, 3, 7, 15].includes(n.truoc) ? String(n.truoc) : "3"; $("n-ghi").value = n.ghi; datBieu("n-bieu", n.bieu);
+  $("n-truoc").value = String(n.truoc); $("n-ghi").value = n.ghi; datBieu("n-bieu", n.bieu);
   $("n-td").textContent = "Sửa ngày lặp lại";
   $("n-luu").innerHTML = `${ic("luu")}<span>Lưu</span>`;
   $("n-loi").textContent = "";
@@ -380,6 +395,9 @@ function docForm() {
   const toiDa = am ? 30 : NGAY_TOI_DA[n.thang - 1];
   if (!soNguyen(n.ngay, 1, toiDa)) return { loi: n.ngay == null ? "Chưa chọn ngày." : `Ngày phải từ 1 đến ${toiDa}${am ? " (tháng âm dài nhất 30 ngày)" : ` với tháng ${n.thang} dương lịch`}.`, o: "n-ngay-chon" };
   if (n.nam != null && !soNguyen(n.nam, 1800, 2199)) return { loi: "Năm phải từ 1800 đến 2199, hoặc để trống.", o: "n-nam" };
+  if (!$("n-truoc").value || !soNguyen(n.truoc, 0, 60)) return {loi:"Nhập từ 0 đến 60 ngày.", o:"n-truoc"};
+  if (!am && n.nam != null && jdToDate(jdFromDate(n.ngay,n.thang,n.nam))[0] !== n.ngay)
+    return {loi:"Ngày này không tồn tại trong năm đã nhập.", o:"n-nam"};
   if (n.nam != null && LOAI[n.loai].lich === "am" && lunar2Jd(n.ngay, n.thang, n.nam, false, TZ) == null)
     return { loi: "Ngày âm này không có trong tháng thường của năm đã nhập.", o: "n-nam" };
   const tl = loiTuongLai(n);
@@ -390,10 +408,17 @@ function docForm() {
 function ganNhac() {
   dungSoan();
   /* Chip loại, nhắc trước; dòng ngày tháng mở lưới số */
-  const doiTay = k => { chamLap[k] = 1; if ($("n-cau").value.trim()) hieuNhapLap(); else { veSoanLap(); kiemNam(); } };
+  const doiTay = k => { chamLap[k] = 1; hieuNhapLap(); };
   $("n-loai-chon").addEventListener("click", e => { const b = e.target.closest("[data-loai]"); if (!b) return; $("n-loai").value = b.dataset.loai; loaiEp = null; chamLap.loai = 1; datNhanForm(); doiTay("loai"); });
+  $("n-truoc").addEventListener("input", () => doiTay("truoc"));
   $("n-truoc-chon").addEventListener("click", e => { const b = e.target.closest("[data-truoc]"); if (!b) return; $("n-truoc").value = b.dataset.truoc; doiTay("truoc"); });
   $("n-ngay-chon").addEventListener("click", () => { luoiLapMo = !luoiLapMo; veSoanLap(); });
+  for (const key of ["ngay", "thang"]) {
+    $("n-so-" + key).addEventListener("input", e => {
+      $("n-" + key).value = e.target.value;
+      doiTay(key);
+    });
+  }
   $("n-luoi").addEventListener("click", e => {
     const d = e.target.closest("[data-nd]"), t = e.target.closest("[data-nt]");
     if (d) { $("n-ngay").value = d.dataset.nd; doiTay("ngay"); }
@@ -405,9 +430,9 @@ function ganNhac() {
     const v = $("n-nam").value.replace(/\D/g, "").slice(0, 4);
     if (v !== $("n-nam").value) $("n-nam").value = v;
     chamLap.nam = 1;
-    if (v.length === 4 || v === "") kiemNam(); else { $("n-loi").textContent = ""; $("n-nam").classList.remove("loi"); }
+    if (v.length === 4 || v === "") hieuNhapLap(); else { $("n-loi").textContent = ""; $("n-nam").classList.remove("loi"); }
   });
-  $("n-cau").addEventListener("input", hieuNhapLap);
+  $("n-cau").addEventListener("input", () => { loaiEp = null; hieuNhapLap(); });
   $("n-cau").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("f-nhac").requestSubmit(); } });
   $("n-hieu").addEventListener("click", e => {
     const b = e.target.closest("[data-ep-loai]");
@@ -426,7 +451,13 @@ function ganNhac() {
   $("f-nhac").addEventListener("submit", e => {
     e.preventDefault();
     const kq = docForm();
-    if (kq.loi) { $("n-loi").textContent = kq.loi; $(kq.o).focus(); return; }
+    if (kq.loi) {
+      $("n-loi").textContent = kq.loi;
+      $("n-hieu").textContent = kq.loi;
+      $(kq.o).focus();
+      $("n-loi").scrollIntoView({block:"nearest"});
+      return;
+    }
     const moi = chuanHoa(dangSua ? { ...kq.n, id: dangSua } : kq.n);
     nhac = dangSua ? nhac.map(x => x.id === dangSua ? moi : x) : nhac.concat(moi);
     if (!luuNhac()) return;
@@ -434,14 +465,14 @@ function ganNhac() {
     ve();
 
   });
-  /* Chạm một ngày lặp lại: dòng sáng lên; chạm biểu tượng đầu dòng (hoặc Enter) mới mở tấm chi tiết */
+
   const chonNhac = (li, mo) => {
     const n = nhac.find(x => x.id === li.dataset.chon);
     if (!n) return;
     nhacChon = n.id; veNhac();
     if (mo) moTamNhac(n);
   };
-  $("ds-nhac").addEventListener("click", e => { const li = e.target.closest("[data-chon]"); if (li) chonNhac(li, !!e.target.closest("[data-mo]")); });
+  $("ds-nhac").addEventListener("click", e => { const li = e.target.closest("[data-chon]"); if (li) chonNhac(li, true); });
   $("ds-nhac").addEventListener("keydown", e => {
     const li = e.target.closest("[data-chon]");
     if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); chonNhac(li, true); }
@@ -465,9 +496,10 @@ function ganNhac() {
       if (!cu && (!d || d.ung_dung !== "lich-phap" || ![1,2,3].includes(d.phien) || !Array.isArray(d.nhac)
         || !(d.phien === 1 && d.viec == null || Array.isArray(d.viec)))) throw Error();
       const ds = cu ? d : d.nhac, dsViec = cu ? [] : d.viec || [];
-      if (!ds.every(n => hopLe(n) && Object.hasOwn(LOAI,n.loai)) ||
+      if (!ds.every(n => hopLe(n) && Object.hasOwn(LOAI,n.loai) && (n.truoc == null || soNguyen(n.truoc,0,60))) ||
           !dsViec.every(v => typeof v?.ten === "string" && v.ten.trim() &&
             (v.jd == null || soNguyen(v.jd, 2415021, 2524593)) &&
+            (v.truocPhut == null || soNguyen(v.truocPhut,0,1440)) &&
             (v.gio == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(v.gio)))) throw Error();
       const tl = d.phien === 3 ? d.thietLap : null;
       if (d.phien === 3 && (!tl || typeof tl.ram !== "boolean" ||
@@ -525,6 +557,7 @@ function chuanViec(v) {
     ten: String(v.ten || "").trim().slice(0, 140),
     jd: so(v.jd, 2415021, 2524593) ? v.jd : null, // 1/1/1900 – 31/12/2199
     gio: typeof v.gio === "string" && /^\d{2}:\d{2}$/.test(v.gio) ? v.gio : null,
+    truocPhut: so(v.truocPhut, 0, 1440) ? v.truocPhut : 0,
     uuTien: so(v.uuTien, 0, 3) ? v.uuTien : 0,
     lap: LAP[v.lap] ? v.lap : "khong",
     ghi: typeof v.ghi === "string" ? v.ghi.slice(0, 500) : "", bieu: bieuHopLe(v.bieu),
@@ -573,7 +606,7 @@ function phanTichViec(goc) {
   // Giờ: 8h, 8h30, 8:30, 8 giờ, 14h, kèm sáng/trưa/chiều/tối
   cat(new RegExp(`\\s(?:lúc|luc)?\\s*(\\d{1,2})\\s*(?:h|g|giờ|gio|:)\\s*(\\d{1,2})?\\s*(?:p|phút|phut)?\\s*(sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem)?${B}`), m => {
     let h = +m[1], p = m[2] ? +m[2] : 0;
-    if (h > 23 || p > 59) return false;
+    if (h > 23 || p > 59) { ket.loi = "Giờ phải từ 00:00 đến 23:59."; return false; }
     const b = m[3] || "";
     if (/chiều|chieu|tối|toi/.test(b) && h < 12) h += 12;
     else if (/trưa|trua/.test(b) && h < 11) h += 12;
@@ -586,7 +619,7 @@ function phanTichViec(goc) {
   /* Âm lịch: tìm ngày dương của ngày âm d/m, lần tới (từ hôm nay) */
   const amNay = ttNgay(hom).am;
   const jdAm = (d, mo, y) => { const j = lunar2Jd(d, mo, y, false, TZ); if (j == null) return null; const a = amCuaJd(j); return a.day === d && a.month === mo && !a.leap ? j : null; };
-  const amToi = (d, mo) => { let j = jdAm(d, mo, amNay.year); if (j == null || j < hom) j = jdAm(d, mo, amNay.year + 1); if (j == null && d === 30) return amToi(29, mo); return j; };
+  const amToi = (d, mo) => { let j = jdAm(d, mo, amNay.year); if (j == null || j < hom) j = jdAm(d, mo, amNay.year + 1); if (j == null && d === 30) return null; return j; };
   const duongToi = (d, mo) => { const y = ttNgay(hom).yy; let j = jdFromDate(d, mo, y); if (j < hom) j = jdFromDate(d, mo, y + 1); return j; };
   const thangSau = (mo, y) => mo === 12 ? [1, y + 1] : [mo + 1, y];
   const SO = { một: 1, mot: 1, hai: 2, ba: 3, bốn: 4, bon: 4, tư: 4, tu: 4, năm: 5, nam: 5, sáu: 6, bảy: 7, bay: 7, tám: 8, tam: 8, chín: 9, chin: 9, mười: 10, muoi: 10, giêng: 1, gieng: 1, chạp: 12, chap: 12, "mười một": 11, "muoi mot": 11 };
@@ -603,12 +636,12 @@ function phanTichViec(goc) {
     const d = /^r/.test(m[1]) ? 15 : (/^\d+$/.test(m[2]) ? +m[2] : SO[m[2]]);
     if (!(d >= 1 && d <= 30)) return false;
     const j = ngayAmTheoThang(d, m[3]);
-    if (j == null) return false;
+    if (j == null) { ket.loi = "Ngày âm không hợp lệ."; return false; }
     ket.jd = j; ket.am = true;
   });
   /* "ngày 5 tháng 5 âm", "10/3 âm lịch" */
   if (!daCo()) cat(new RegExp(`\\s(?:ngày\\s+|ngay\\s+)?(\\d{1,2})(?:\\s+(?:tháng|thang)\\s+|/)(\\d{1,2})\\s+(?:âm lịch|am lich|âm|am)${B}`), m => {
-    const j = amToi(+m[1], +m[2]); if (j == null) return false; ket.jd = j; ket.am = true;
+    const j = amToi(+m[1], +m[2]); if (j == null) { ket.loi = "Ngày âm không hợp lệ."; return false; } ket.jd = j; ket.am = true;
   });
   /* Cuối tuần, cuối tháng, đầu tháng / đầu tuần sau */
   if (!daCo()) cat(new RegExp(`\\s(?:cuối|cuoi)\\s+(?:tuần|tuan)(\\s+(?:sau|tới|toi))?${B}`), m => {
@@ -626,6 +659,18 @@ function phanTichViec(goc) {
     const t = ttNgay(hom), [mo, y] = thangSau(t.mm, t.yy); ket.jd = jdFromDate(1, mo, y);
   });
   if (!daCo()) cat(new RegExp(`\\s(?:đầu|dau)\\s+(?:tuần|tuan)\\s+(?:sau|tới|toi)${B}`), () => { ket.jd = hom + ((8 - thuCuaJd(hom)) % 7 || 7); });
+  if (!daCo()) cat(new RegExp(`\\s(?:ngày|ngay)?\\s*(\\d{1,2})[/\\-.](\\d{1,2})(?:[/\\-.](\\d{2,4}))?${B}`), m => {
+    const t = ttNgay(hom); let d = +m[1], mo = +m[2], y = m[3] ? +m[3] : t.yy;
+    if (y < 100) y += 2000;
+    if (!m[3] && jdFromDate(d, mo, y) < hom) y++;
+    if (!m[3] && d === 29 && mo === 2) while (!ngayTrongThang(d, mo, y)) y++;
+    if (y < 1900 || y > 2199 || !ngayTrongThang(d, mo, y)) {
+      ket.loi = "Ngày không tồn tại. Kiểm tra lại ngày, tháng và năm.";
+      return false;
+    }
+    const j = jdFromDate(d, mo, y);
+    ket.jd = j;
+  });
   /* Tên lễ tết: hiểu ngày nhưng GIỮ chữ trong tên việc ("Mua bánh trung thu") */
   if (!daCo()) {
     const thuong = chu.toLowerCase();
@@ -673,14 +718,6 @@ function phanTichViec(goc) {
     if (m[4]) cach += 7;
     ket.jd = hom + cach;
   });
-  if (!daCo()) cat(new RegExp(`\\s(?:ngày|ngay)?\\s*(\\d{1,2})[/\\-.](\\d{1,2})(?:[/\\-.](\\d{2,4}))?${B}`), m => {
-    const t = ttNgay(hom); let d = +m[1], mo = +m[2], y = m[3] ? +m[3] : t.yy;
-    if (y < 100) y += 2000;
-    if (!ngayTrongThang(d, mo, y)) return false;
-    let j = jdFromDate(d, mo, y);
-    if (!m[3] && j < hom) j = jdFromDate(d, mo, y + 1);
-    ket.jd = j;
-  });
   /* "rằm", "mồng một", "mùng 5" chưa nói tháng nào: lấy lần tới gần nhất và gợi ý tháng này / tháng tới */
   const goiYAm = (d, ten) => {
     const [mo2, y2] = thangSau(amNay.month, amNay.year);
@@ -698,12 +735,13 @@ function phanTichViec(goc) {
   if (!daCo()) cat(new RegExp(`\\s(?:ngày|ngay)\\s+(\\d{1,2})${B}`), m => {
     const t = ttNgay(hom); let d = +m[1], mo = t.mm, y = t.yy;
     if (d < t.dd) { mo++; if (mo > 12) { mo = 1; y++; } }
-    if (!ngayTrongThang(d, mo, y)) return false;
+    if (!ngayTrongThang(d, mo, y)) { ket.loi = "Ngày không hợp lệ."; return false; }
     ket.jd = jdFromDate(d, mo, y);
   });
   if (!ket.gio && buoiMacDinh) ket.gio = buoiMacDinh;
   // Có giờ mà không có ngày: hôm nay nếu còn kịp, không thì ngày mai
-  if (ket.gio && ket.jd == null) {
+  ket.ngayRo = ket.jd != null;
+  if (!ket.loi && ket.gio && ket.jd == null) {
     const [h, p] = ket.gio.split(":").map(Number);
     ket.jd = h * 60 + p > bay.getHours() * 60 + bay.getMinutes() ? hom : hom + 1;
   }
@@ -764,7 +802,7 @@ function moTamViec(v) {
   moTamCT({
     bieu: chonBieu(v.ten, "viec", v.bieu), ten: v.ten, ghi: v.ghi,
     ngay: v.jd == null ? "Chưa đặt ngày" : `${nhanNgay(v.jd, true)} · ${nhanAm(v.jd)}${v.gio ? ` · ${v.gio}` : ""}`,
-    dong: [[v.uuTien ? `Ưu tiên ${UU[v.uuTien].toLowerCase()}` : "Không ưu tiên", LAP[v.lap].toLowerCase()].join(" · "), xongLuc],
+    dong: [[v.truocPhut ? `Báo trước ${v.truocPhut} phút` : "", v.uuTien ? `Ưu tiên ${UU[v.uuTien].toLowerCase()}` : "Không ưu tiên", LAP[v.lap].toLowerCase()].join(" · "), xongLuc],
     nut: nutBt(v.xong ? "moLai" : "xong", v.xong ? "Mở lại" : "Xong", `class="ct-chinh" data-ct="xong"`) +
       nutBt("sua", "Sửa", `class="ct-chu" data-ct="sua"`) + nutBt("xoa", "Xoá", `class="ct-chu ct-xoa" data-ct="xoa"`),
     lam: k => {
@@ -839,7 +877,7 @@ function capNhatViec(id, sua) {
   if (i < 0) return null;
   const truoc = { ...viec[i] };
   viec[i] = chuanViec({ ...viec[i], ...sua });
-  if ("jd" in sua || "gio" in sua) viec[i].daBao = false;
+  if ("jd" in sua || "gio" in sua || "truocPhut" in sua) viec[i].daBao = false;
   return luuViec() ? truoc : null;
 }
 function tichViec(id) {
@@ -863,11 +901,13 @@ function tichViec(id) {
 /* ── Khung nhập việc (giống khung Ngày lặp lại) ── */
 const jdSangO = jd => jd == null ? "" : (t => `${t.yy}-${hai(t.mm)}-${hai(t.dd)}`)(ttNgay(jd));
 const oSangJd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? jdFromDate(+m[3], +m[2], +m[1]) : null; };
-let chamTay = {};
+let chamTay = {}, viecGoc = null;
 function datUu(n) { document.querySelectorAll("#v-uu [data-uu]").forEach(b => b.classList.toggle("chon", +b.dataset.uu === n)); }
 const docUu = () => +(document.querySelector("#v-uu .chon") || { dataset: { uu: 0 } }).dataset.uu;
 function moFormViec(v) {
-  viecSua = v ? v.id : null; chamTay = v ? { ngay: 1, gio: 1, uu: 1, lap: 1 } : {};
+  viecSua = v ? v.id : null; chamTay = {}; viecGoc = v;
+  $("v-them").open = !!(v && (v.ghi || v.bieu || v.uuTien));
+  $("v-truoc").value = v?.truocPhut ?? 0;
   hienSoan("f-viec", true);
   $("v-go").value = v ? v.ten : "";
   $("v-ngay").value = v ? jdSangO(v.jd) : ""; $("v-gio").value = v && v.gio || "";
@@ -898,7 +938,9 @@ function veSoanViec() {
   $("v-gio-chon").innerHTML = `${gio ? `<b>${gio}</b>` : `<span class="mo">Không nhắc giờ</span>`}${j != null ? `<em>${nhanNgay(j)} · ${nhanAm(j)}</em>` : ""}`;
   $("v-gio-chon").classList.toggle("dang-mo", gioViecMo);
   $("v-gio-luoi").hidden = !gioViecMo;
-  if (gioViecMo) $("v-gio-luoi").innerHTML = luoiGio(gio);
+  $("v-bao-som").hidden = !gio;
+  $("v-truoc").disabled = !gio;
+  if (gioViecMo && document.activeElement?.id !== "v-gio-tay") $("v-gio-luoi").innerHTML = luoiGio(gio);
   $("v-lap-chon").innerHTML = Object.entries({ khong: "Không", ngay: "Ngày", tuan: "Tuần", thang: "Tháng", nam: "Năm" })
     .map(([k, t]) => chip($("v-lap").value === k, `data-vl="${k}"`, t)).join("");
 }
@@ -908,8 +950,17 @@ function datNgayViec(j) {
 /* Gõ câu tự nhiên: hiện nhãn xem trước và tự điền các ô chưa sửa tay */
 function hieuNhap() {
   const g = $("v-go").value.trim();
-  if (!g) { $("v-hieu").innerHTML = ""; veSoanViec(); return; }
-  const k = phanTichViec(g), the = [];
+  const k = g === viecGoc?.ten ? {} : phanTichViec(g), the = [];
+  if (!chamTay.ngay) $("v-ngay").value = jdSangO(k.ngayRo ? k.jd : viecGoc?.jd ?? k.jd);
+  if (!chamTay.gio) $("v-gio").value = k.gio || viecGoc?.gio || "";
+  if (!chamTay.lap) $("v-lap").value = k.lap && k.lap !== "khong" ? k.lap : viecGoc?.lap || "khong";
+  if (!chamTay.uu) datUu(k.uuTien || viecGoc?.uuTien || 0);
+  k.jd = oSangJd($("v-ngay").value);
+  k.gio = $("v-gio").value;
+  k.lap = $("v-lap").value;
+  k.uuTien = docUu();
+  $("v-loi").textContent = k.loi || "";
+  if (k.loi) { $("v-hieu").textContent = k.loi; veSoanViec(); return; }
   if (k.jd != null) the.push(`<span class="the-ngay">${ic("lich")}${nhanNgayViec(k.jd)}${k.jd - jdHomNay() > 1 ? ` · ${ttNgay(k.jd).am.day}/${ttNgay(k.jd).am.month} âm` : ""}</span>`);
   if (k.gio) the.push(`<span class="the-hen">${ic("dongHo")}${k.gio}</span>`);
   if (k.lap !== "khong") the.push(`<span class="the-lap">↻ ${LAP[k.lap]}</span>`);
@@ -928,10 +979,6 @@ function hieuNhap() {
       `<button type="button" class="goi-y${g.jd === jdHien ? " chon" : ""}" data-goi-jd="${g.jd}">${esc(g.nhan)} · ${hai(ttNgay(g.jd).dd)}/${hai(ttNgay(g.jd).mm)}</button>`).join(""));
   }
   $("v-hieu").innerHTML = the.join("");
-  if (!chamTay.ngay && k.jd != null) $("v-ngay").value = jdSangO(k.jd);
-  if (!chamTay.gio && k.gio) $("v-gio").value = k.gio;
-  if (!chamTay.lap && k.lap !== "khong") $("v-lap").value = k.lap;
-  if (!chamTay.uu && k.uuTien) datUu(k.uuTien);
   veSoanViec();
 }
 
@@ -969,10 +1016,10 @@ function soatGio() {
   let doi = false;
   viec.forEach(v => {
     if (v.xong || v.daBao || v.jd == null || !v.gio) return;
-    const han = hanCua(v);
+    const han = hanCua(v) - v.truocPhut;
     if (han <= bay && bay - han < 360) {
       v.daBao = true; doi = true;
-      baoTam(`${ic("dongHo")}Đến giờ: “${esc(v.ten)}”${v.ghi ? ` — ${esc(v.ghi.split("\n")[0])}` : ""}`, null, true);
+      baoTam(`${ic("dongHo")}${v.truocPhut ? "Hẹn lúc " + v.gio : "Đến giờ"}: “${esc(v.ten)}”${v.ghi ? ` — ${esc(v.ghi.split("\n")[0])}` : ""}`, null, true);
       if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
       if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker) {
         navigator.serviceWorker.getRegistration().then(r => r && r.showNotification(v.ten, {
@@ -1020,6 +1067,13 @@ function ganViec() {
     else if (e.target.closest("[data-ln-bo]")) { lichViecMo = false; $("v-ngay").value = ""; chamTay.ngay = 1; hieuNhap(); }
   });
   $("v-gio-chon").addEventListener("click", () => { gioViecMo = !gioViecMo; lichViecMo = false; veSoanViec(); });
+  $("v-gio-luoi").addEventListener("input", e => {
+    if (e.target.id !== "v-gio-tay" || !e.target.value) return;
+    $("v-gio").value = e.target.value;
+    chamTay.gio = 1;
+    if (!$("v-ngay").value) datNgayViec(jdHomNay());
+    else hieuNhap();
+  });
   $("v-gio-luoi").addEventListener("click", e => {
     const h = e.target.closest("[data-lg-h]"), p = e.target.closest("[data-lg-p]");
     const [h0, p0] = ($("v-gio").value || "08:00").split(":");
@@ -1031,8 +1085,8 @@ function ganViec() {
     if ($("v-gio").value && !oSangJd($("v-ngay").value)) { $("v-ngay").value = jdSangO(jdHomNay()); chamTay.ngay = 1; }
     hieuNhap();
   });
-  $("v-lap-chon").addEventListener("click", e => { const b = e.target.closest("[data-vl]"); if (b) { chamTay.lap = 1; $("v-lap").value = b.dataset.vl; veSoanViec(); } });
-  $("v-uu").addEventListener("click", e => { const b = e.target.closest("[data-uu]"); if (b) { chamTay.uu = 1; datUu(+b.dataset.uu); } });
+  $("v-lap-chon").addEventListener("click", e => { const b = e.target.closest("[data-vl]"); if (b) { chamTay.lap = 1; $("v-lap").value = b.dataset.vl; hieuNhap(); } });
+  $("v-uu").addEventListener("click", e => { const b = e.target.closest("[data-uu]"); if (b) { chamTay.uu = 1; datUu(+b.dataset.uu); hieuNhap(); } });
   $("v-huy").addEventListener("click", () => { dongFormViec(); veViec(); });
   $("v-mo").addEventListener("click", () => { moFormViec(null); veViec(); });
   $("f-viec").addEventListener("submit", e => {
@@ -1040,9 +1094,11 @@ function ganViec() {
     const g = $("v-go").value.trim();
     if (!g) { $("v-loi").textContent = "Chưa nhập việc cần làm."; $("v-go").focus(); return; }
     const k = phanTichViec(g);
+    if (k.loi && g !== viecGoc?.ten) { $("v-loi").textContent = k.loi; $("v-go").focus(); return; }
+    if ($("v-gio").value && !$("v-ngay").value) { $("v-loi").textContent = "Chọn ngày cho giờ nhắc."; $("v-ngay-chon").querySelector("button").focus(); return; }
     // Tên: khi thêm mới lấy phần còn lại sau khi tách ngày giờ; khi sửa mà người dùng không gõ thêm ngày giờ thì giữ nguyên câu
-    const ten = (viecSua && k.jd == null && !k.gio ? g : k.ten) || g;
-    const du = { ten, jd: oSangJd($("v-ngay").value), gio: $("v-gio").value || null, uuTien: docUu(), lap: $("v-lap").value, ghi: $("v-ghi").value, bieu: docBieu("v-bieu") };
+    const ten = g === viecGoc?.ten ? g : k.ten || g;
+    const du = { ten, truocPhut: $("v-gio").value ? Number($("v-truoc").value) : 0, jd: oSangJd($("v-ngay").value), gio: $("v-gio").value || null, uuTien: docUu(), lap: $("v-lap").value, ghi: $("v-ghi").value, bieu: docBieu("v-bieu") };
     if (du.lap !== "khong" && du.jd == null) du.jd = jdHomNay();
     let id;
     if (viecSua) { if (!capNhatViec(viecSua, du)) return; id = viecSua; baoTam(`Đã lưu “${esc(ten)}”`); }
@@ -1074,9 +1130,9 @@ function ganViec() {
       return;
     }
     if (!id) return;
-    /* Chạm một việc: dòng sáng lên; chạm biểu tượng đầu dòng mới mở tấm chi tiết */
+
     const v = viec.find(x => x.id === id);
-    if (v) { viecChon = id; veViec(); if (e.target.closest("[data-mo]")) moTamViec(v); }
+    if (v) { viecChon = id; veViec(); moTamViec(v); }
   });
   ds.addEventListener("keydown", e => {
     const li = e.target.closest("[data-viec-id]");

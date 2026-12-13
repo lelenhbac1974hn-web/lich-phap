@@ -276,17 +276,17 @@ function veTimNgay() {
   const el = $("tim-ngay");
   if (!el) return;
   const viec = VIEC.find(v => v.id === st.viec) || VIEC[0], hom = jdHomNay();
-  const kh = st.timKhoang || 92, muc = st.timMuc || 3;
-  const ds = locNgayTot(hom, kh, viec.id, muc);
+  const tu = st.timTu ?? hom, muc = st.timMuc || 3;
+  const kh = Math.min(st.timKhoang || 92, JD_MAX - tu + 1);
+  const ds = locNgayTot(tu, kh, viec.id, muc);
   const ngayVN = j => { const [d, m, y] = jdToDate(j); return `${hai(d)}/${hai(m)}/${y}`; };
   const chip = (attr, gt, hien, chu) => `<button type="button" class="c${gt === hien ? " chon" : ""}" ${attr}="${gt}">${chu}</button>`;
   /* Ít hơn 3 ngày: gợi ý khoảng dài hơn kế tiếp có thêm ngày */
   let goiY = "";
-  if (ds.length < 3) {
+  if (ds.length < 3 && !st.timTu) {
     const sau = KHOANG_TIM.find(([n]) => n > kh);
     if (sau) { const so = locNgayTot(hom, sau[0], viec.id, muc).length; if (so > ds.length) goiY = `<button type="button" class="tn-goi" data-tim-khoang="${sau[0]}">${esc(viec.ten)} ít ngày hợp. <u>Xem ${sau[1]} tới: ${so} ngày ›</u></button>`; }
   }
-  /* Chạm dòng chỉ đánh dấu; chạm ô ngày đầu dòng mới mở tờ lịch ngày đó (cùng cơ chế với biểu tượng ở thẻ Nhắc — anh Bắc 22/11/2026) */
   const chonTim = st.timChon || st.jd;
   let thangTruoc = "", dong = "";
   ds.forEach(({ j, a, b }) => {
@@ -300,10 +300,10 @@ function veTimNgay() {
   el.innerHTML = `
     <div class="tg-dau pd-dau"><h3 class="tn-ten">Tìm ngày tốt</h3>${nutKieu()}</div>
     <div class="tn-loc">
-      <span>Trong</span><div class="sx-chip">${KHOANG_TIM.map(([n, t]) => chip("data-tim-khoang", n, kh, t)).join("")}</div>
+      <span>Trong</span><div class="sx-chip">${KHOANG_TIM.map(([n, t]) => chip("data-tim-khoang", n, st.timTu ? null : kh, t)).join("")}</div>
       <span>Mức</span><div class="sx-chip">${chip("data-tim-muc", 3, muc, "Tốt trở lên")}${chip("data-tim-muc", 4, muc, "Chỉ Rất tốt")}</div>
     </div>
-    <p class="tn-tom"><b>${ds.length} ngày</b> hợp ${esc(viec.ten)} từ ${ngayVN(hom)} đến ${ngayVN(hom + kh - 1)}</p>
+    <p class="tn-tom"><button type="button" id="tim-tuy-chon">Chọn khoảng ngày ›</button> <b>${ds.length} ngày</b> hợp ${esc(viec.ten)} từ ${ngayVN(tu)} đến ${ngayVN(tu + kh - 1)}</p>
     ${goiY}
     ${ds.length ? `<ul class="tn-ds">${dong}</ul>` : `<p class="tn-rong">Không có ngày nào đạt mức này trong khoảng đã chọn.</p>`}`;
   /* Quay lại thẻ: dòng đang đánh dấu nằm giữa vùng nhìn, khỏi cuộn tìm */
@@ -376,7 +376,7 @@ function veLichThang(x) {
   </div>`;
   $("lich-thang").innerHTML = `
     <div class="the-tieu-de">
-      <h3>Tháng ${x.mm} <small>${x.yy}</small></h3>
+      <h3><button type="button" data-doi-ngay>Tháng ${x.mm} <small>${x.yy}</small> ▾</button></h3>
       <span>Âm lịch: tháng ${THANG_AM[amDau.month - 1]}${amDau.month !== amCuoi.month ? " – " + THANG_AM[amCuoi.month - 1] : ""}, năm ${ccNam(amCuoi.year)}</span>
       <div class="doi-thang">
         <button type="button" class="lat nho" data-thang="-1" aria-label="Tháng trước">‹</button>

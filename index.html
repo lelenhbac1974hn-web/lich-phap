@@ -20,8 +20,8 @@
 </head>
 <body data-tab="ngay">
 <header class="dau-trang">
-  <a class="thuong-hieu" href="#" id="nut-hom-nay-logo" aria-label="Giới thiệu chương trình">
-    <span class="trien" aria-hidden="true">曆</span>
+  <a class="thuong-hieu" href="#" id="nut-hom-nay-logo" aria-label="Mở menu Lịch Pháp">
+    <span class="trien" aria-hidden="true">曆</span><span class="nhan-menu">Menu</span>
     <span class="ten">
       <b>Lịch Pháp</b>
       <small>Âm dương lịch Việt Nam</small>
@@ -85,6 +85,10 @@
       <button type="button" class="nut-them" id="n-mo"></button>
     </div>
 
+    <div class="nhac-nhanh">
+      <button type="button" data-gioi-thieu="nhac-tu-dong">Nhắc tự động</button>
+      <button type="button" id="sao-luu-nhanh">Sao lưu và nhập</button>
+    </div>
     <!-- ═══ NHẮC VIỆC ═══ -->
     <div class="trang-viec">
       <!-- Tờ soạn: trượt lên che danh sách; mỗi trường một dòng kẻ của trang sổ; ngày, giờ chọn bằng lịch và lưới của app -->
@@ -97,11 +101,14 @@
           <div class="sx-mo" id="v-lich" hidden></div>
           <div class="sx-dong"><span>Giờ nhắc</span><div><button type="button" class="sx-gt" id="v-gio-chon"></button></div></div>
           <div class="sx-mo" id="v-gio-luoi" hidden></div>
+          <label class="sx-dong" id="v-bao-som" hidden><span>Báo trước</span><div><input id="v-truoc" type="number" min="0" max="1440" value="0" inputmode="numeric" aria-label="Số phút báo trước"> phút · khi ứng dụng mở</div></label>
+          <div class="sx-dong"><span>Lặp lại</span><div class="sx-chip" id="v-lap-chon"></div></div>
+          <details class="them-muc" id="v-them"><summary>Ưu tiên, biểu tượng và ghi chú</summary>
           <div class="sx-dong"><span>Ưu tiên</span><div class="sx-chip" id="v-uu">
             <button type="button" class="c chon" data-uu="0">Không</button><button type="button" class="c" data-uu="1">Thấp</button><button type="button" class="c" data-uu="2">Vừa</button><button type="button" class="c" data-uu="3">Cao</button></div></div>
-          <div class="sx-dong"><span>Lặp lại</span><div class="sx-chip" id="v-lap-chon"></div></div>
           <div class="sx-dong"><span>Biểu tượng</span><div class="chon-bieu" id="v-bieu" role="group" aria-label="Chọn biểu tượng"></div></div>
           <label class="sx-dong"><span>Ghi chú</span><textarea id="v-ghi" rows="2" maxlength="500" placeholder="Viết thêm nếu cần…"></textarea></label>
+          </details>
           <p class="nhac-loi" id="v-loi" role="alert"></p>
           <input type="hidden" id="v-ngay" /><input type="hidden" id="v-gio" /><input type="hidden" id="v-lap" value="khong" />
         </div>
@@ -125,14 +132,20 @@
           <div class="sx-dong"><span>Loại</span><div class="sx-chip" id="n-loai-chon">
             <button type="button" class="c" data-loai="gio">Giỗ</button><button type="button" class="c" data-loai="sinhnhat">Sinh nhật</button><button type="button" class="c" data-loai="sukien">Sự kiện</button><button type="button" class="c" data-loai="sukienam">Sự kiện âm</button></div></div>
           <div class="sx-dong"><span id="n-nhan-ngay">Ngày âm</span><div><button type="button" class="sx-gt" id="n-ngay-chon"></button></div></div>
+          <div id="n-chon-so" hidden class="so-ngay">
+            <label>Ngày <input type="number" id="n-so-ngay" min="1" max="31" inputmode="numeric"></label>
+            <label>Tháng <input type="number" id="n-so-thang" min="1" max="12" inputmode="numeric"></label>
+          </div>
           <div class="sx-mo" id="n-luoi" hidden></div>
           <label class="sx-dong"><span id="n-nhan-nam">Năm mất</span><div class="sx-nam"><input id="n-nam" class="sx-o sx-so" type="text" inputmode="numeric" maxlength="4" placeholder="····" /><em id="n-nam-phu">để đếm số năm · có thể bỏ trống</em></div></label>
-          <div class="sx-dong"><span>Nhắc trước</span><div class="sx-chip" id="n-truoc-chon">
+          <div class="sx-dong"><span>Nhắc trước</span><div class="sx-chip" id="n-truoc-chon"><label><input id="n-truoc" type="number" inputmode="numeric" min="0" max="60" value="3" aria-label="Số ngày nhắc trước"> ngày</label>
             <button type="button" class="c" data-truoc="0">Đúng ngày</button><button type="button" class="c" data-truoc="1">1</button><button type="button" class="c" data-truoc="3">3 ngày</button><button type="button" class="c" data-truoc="7">7</button><button type="button" class="c" data-truoc="15">15</button></div></div>
+          <details class="them-muc" id="n-them"><summary>Biểu tượng và ghi chú</summary>
           <div class="sx-dong"><span>Biểu tượng</span><div class="chon-bieu" id="n-bieu" role="group" aria-label="Chọn biểu tượng"></div></div>
           <label class="sx-dong"><span>Ghi chú</span><input id="n-ghi" class="sx-o" maxlength="160" placeholder="vd: cúng tại nhà bác cả" /></label>
+          </details>
           <p class="nhac-loi" id="n-loi" role="alert"></p>
-          <input type="hidden" id="n-loai" value="gio" /><input type="hidden" id="n-ngay" /><input type="hidden" id="n-thang" /><input type="hidden" id="n-truoc" value="3" />
+          <input type="hidden" id="n-loai" value="gio" /><input type="hidden" id="n-ngay" /><input type="hidden" id="n-thang" />
         </div>
         <div class="sx-chan"><button type="button" class="sx-lien" id="n-lay"></button><button type="submit" class="nut nut-chinh" id="n-luu">Thêm ngày</button></div>
       </form>

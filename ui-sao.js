@@ -92,7 +92,7 @@ function dongTam(nguoiDung) {
 document.addEventListener("keydown", e => { if (e.key === "Escape") dongTam(true); });
 
 /* ── Giới thiệu chương trình · căn cứ xem sao · tài liệu ── */
-const PHIEN_BAN = "1.46.0";
+const PHIEN_BAN = "1.47.0";
 /* Menu hệ thống (bấm logo 曆): danh sách mục, mỗi mục mở một trang con có nút quay lại.
    Thêm tùy chọn sau này: thêm một dòng vào MENU và nội dung trang trong trangMenu. */
 const MENU = [
@@ -227,6 +227,12 @@ function moGioiThieu(muc) {
     <header class="gt-dau"><div class="gt-an" aria-hidden="true">曆</div>
       <h3>Lịch Pháp</h3><p>Lịch âm dương · xem ngày theo Ngọc Hạp · nhắc việc</p></header>
     <div class="mn-thanh"></div>`);
+  el.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.id === "mn-nam-sinh" && !e.isComposing) {
+      e.preventDefault();
+      el.querySelector("[data-luu-nam]").click();
+    }
+  });
   const vung = el.querySelector(".mn-vung"), thanh = el.querySelector(".mn-thanh");
   const truot = tu => { if (tu && !giamDong.matches) vung.animate([{ transform: `translateX(${tu}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" }); };
   const veMenu = tu => {
@@ -253,6 +259,7 @@ function moGioiThieu(muc) {
     /* Trang Nhắc tự động (1.45.0): bật tắt nhắc rằm, lưu hoặc xoá năm sinh; xong vẽ lại trang và tờ lịch */
     const td = e.target.closest("[data-nhac-ram],[data-luu-nam],[data-xoa-nam]");
     if (td) {
+      const namNhap = el.querySelector("#mn-nam-sinh").value;
       let daLuu;
       if (td.dataset.nhacRam) daLuu = datNhacRam(td.dataset.nhacRam === "1");
       else if ("xoaNam" in td.dataset) daLuu = datNamSinh(null);
@@ -263,6 +270,13 @@ function moGioiThieu(muc) {
       }
       const y = el.querySelector(".tam-cuon").scrollTop;
       veTrang("nhac-tu-dong"); el.querySelector(".tam-cuon").scrollTop = y;
+      const trangThai = el.querySelector("#mn-nam-bao");
+      if (td.dataset.nhacRam && namNhap !== String(layNamSinh() ?? "")) {
+        el.querySelector("#mn-nam-sinh").value = namNhap;
+        trangThai.textContent = "Năm sinh đang sửa. Bấm Lưu để xác nhận.";
+      } else if (daLuu && !td.dataset.nhacRam) {
+        trangThai.prepend("xoaNam" in td.dataset ? "Đã xoá năm sinh." : "Đã lưu năm sinh. ");
+      }
       if (!daLuu) {
         const bao = el.querySelector("#mn-nam-bao");
         bao.textContent = "Không lưu được thiết lập nhắc. Hãy kiểm tra quyền lưu dữ liệu hoặc dung lượng rồi thử lại.";
@@ -331,7 +345,7 @@ document.addEventListener("click", e => { if (e.target.closest("[data-huong-dan]
 function hienHuongDanLanDau() {
   let da = true;
   try { da = localStorage.getItem(KHOA_HD) === "1"; } catch (er) { /* không đọc được: không làm phiền */ }
-  if (!da) setTimeout(moHuongDan, 700);
+  if (!da) setTimeout(() => { if (!tamSao && !document.body.classList.contains("dang-soan")) moHuongDan(); }, 700);
 }
 
 /* Bỏ ghi chú nghiên cứu (số trang, nhóm xếp trong sách) khỏi lời giải nghĩa, chỉ giữ ý nghĩa */
