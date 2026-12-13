@@ -36,6 +36,19 @@ function loiLuan(x) {
   let b; try { b = LUAN_VAN2.ghep(x.j, st.viec); } catch (e) { return ""; }
   const tho = k => b.tho.filter(t => t.sau === k + 1).map(t => `${t.dan ? `<p>${esc(t.dan)}</p>` : ""}
     <blockquote class="pd-tho">${t.t.map(x => "<span>" + esc(x) + "</span>").join("")}<small>${esc(t.nguon.replace(/\s*\(.*\)$/, ""))}</small></blockquote>`).join("");
+  if (st.viec === "chung") {
+    const {chung, apDung} = b.danY;
+    const dong = apDung.map(r => {
+      const ten = VIEC.find(v => v.id === r.id).ten.split(" · ")[0];
+      return `<button type="button" class="pd-ap" data-viec="${r.id}"><b>${esc(ten)}</b>
+        <strong class="${BAC_UI[r.bac].lop}">${esc(BAC_UI[r.bac].t)} ›</strong>
+        <span>${esc(r.ly)}${r.ky ? " · Còn kỵ " + esc(r.ky) : ""}</span></button>`;
+    }).join("");
+    return `<div class="pd-loi pd-chung"><h4>Căn cứ</h4><p>${esc(chung.ly)}</p>
+      <h4>Điều cần lưu ý</h4><p>${chung.luu.map(esc).join("<br>") || "Không có lưu ý thêm theo phép xét ngày."}</p>
+      <h4>Áp dụng từng việc</h4>${dong}
+      <details><summary>Đọc lời bình và trích dẫn</summary>${b.doan.map((d,k)=>`<p>${esc(d)}</p>${tho(k)}`).join("")}</details></div>`;
+  }
   return `<div class="pd-loi"><h4>Lời luận</h4>${b.doan.map((d, k) => `<p>${esc(d)}</p>${tho(k)}`).join("")}<p class="pd-loi-ket">${esc(b.ket)}</p></div>`;
 }
 function vePhanDinh(x) {

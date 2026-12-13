@@ -197,7 +197,9 @@
       if (saoXauNhe.length && !saoTot.length && !nh.tot.length) d -= 1;
       if (kieng.length) d -= 1;
       bac = d >= 4 ? 4 : d >= 2 ? 3 : 2;
-      ket = bac === 4 ? "Hoàng đạo, trực tốt, có sao và quy tắc tốt cho việc này"
+      const co = [than.hd && "hoàng đạo", trucTot && "trực " + truc.t,
+        saoTot.length && "sao hợp việc", catTheoViec && "quy tắc tốt"].filter(Boolean);
+      ket = bac === 4 ? "Điều thuận gồm " + co.join(", ")
         : kieng.length ? (bac === 3 ? "Có sao xấu kỵ việc này, song điều tốt nhiều hơn" : "Có sao xấu kỵ việc này, ít điều tốt")
         : bac === 3 ? "Không phạm kiêng, có điều tốt cho việc này" : "Không phạm kiêng, ít điều tốt";
     }

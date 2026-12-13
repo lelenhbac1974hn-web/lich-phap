@@ -1621,3 +1621,9 @@ html[data-co] .dg-gio b{font-size:13px}
 .ss-ky{color:var(--son)}
 .ss-hop{color:var(--b3)}
 #xh-form input[type=date]{width:60%;min-width:0}
+
+.pd-chung h4{margin-top:12px;font-size:27px}
+.pd-ap{display:grid;width:100%;grid-template-columns:1fr auto;gap:4px 8px;align-items:baseline;text-align:left;color:var(--muc);background:transparent;border:0;border-top:1px solid var(--vien);padding:11px 0;font:inherit;cursor:pointer}
+.pd-ap span{grid-column:1/-1;font-size:.94em;line-height:1.45;overflow-wrap:anywhere}
+.pd-chung summary{padding:12px 0;cursor:pointer;font-weight:600}
+.pd-ap .b0{color:var(--b0)}.pd-ap .b1{color:var(--b1)}.pd-ap .b2{color:var(--b2)}.pd-ap .b3{color:var(--b3)}.pd-ap .b4{color:var(--b4)}
