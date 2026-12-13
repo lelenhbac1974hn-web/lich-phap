@@ -588,8 +588,13 @@ function phanTichViec(goc) {
   const cat = (re, xuLy) => {
     const m = re.exec(chu.toLowerCase());
     if (!m) return false;
+    const { jd, gio } = ket;
     if (xuLy(m) === false) return false;
-    chu = chu.slice(0, m.index) + " " + chu.slice(m.index + m[0].length);
+    let truoc = chu.slice(0, m.index);
+    // Chỉ bỏ giới từ sát cụm thời gian vừa nhận, không xóa "vào" ở nơi khác.
+    if (ket.jd !== jd || ket.gio !== gio)
+      truoc = truoc.replace(/(?:^|\s)(?:vào|vao)\s*$/iu, "");
+    chu = truoc + " " + chu.slice(m.index + m[0].length);
     return true;
   };
   const B = "(?=[\\s,.;!?]|$)";
