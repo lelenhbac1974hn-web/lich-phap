@@ -173,7 +173,7 @@ $("o-ngay").addEventListener("change", e => {
   if (m) den(jdFromDate(+m[3], +m[2], +m[1]));
 });
 document.addEventListener("keydown", e => {
-  if (e.target.matches("input,select,textarea")) return;
+  if (e.target.closest("[role=dialog],input,select,textarea")) return;
   if (e.key === "ArrowLeft") den(st.jd - 1, "gan");
   else if (e.key === "ArrowRight") den(st.jd + 1, "xe");
   else if (e.key === "ArrowUp" && document.body.dataset.tab === "ngay") { e.preventDefault(); den(st.jd + 1, "len"); }
@@ -190,14 +190,18 @@ ve();
 /* Kim đồng hồ chạy theo giờ thật khi đang xem hôm nay; qua 0 giờ tự lật sang ngày mới.
    Qua 23 giờ (sang giờ Tý) chỉ vẽ lại phần can chi, ngày dương giữ nguyên */
 let homTruoc = jdLich(), tyTruoc = sauGioTy();
-setInterval(() => {
+function dongBoLucMo() {
+  if (document.hidden) return;
   capNhatBuoi();
   const hom = jdLich(), ty = sauGioTy();
   if (hom !== homTruoc) { const dangXemHom = st.jd === homTruoc; homTruoc = hom; tyTruoc = ty; if (dangXemHom && !document.hidden) { den(hom); return; } }
   if (ty !== tyTruoc && !document.hidden) { tyTruoc = ty; if (st.jd === hom) { st.gioChon = null; ve(); return; } }
-  if (document.hidden || st.jd !== hom) return;
+  if (st.jd !== hom || !$("mat-gio").getClientRects().length) return;
   veMatGio(thongTin(st.jd, st.viec));
-}, 30000);
+}
+setInterval(dongBoLucMo, 30000);
+document.addEventListener("visibilitychange", dongBoLucMo);
+window.addEventListener("pageshow", dongBoLucMo);
 ganNghieng();
 ganVuot();
 ganVuotThang();

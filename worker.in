@@ -1,0 +1,42 @@
+const scope = self.registration.scope;
+const prefix = "lichphap:assets:" + encodeURIComponent(scope) + ":";
+const cacheName = prefix + BUILD;
+const assets = new Map(Object.entries(FILES).map(([name, hash]) => [new URL(name, scope).href, hash]));
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const checked = await Promise.all([...assets].map(async ([url, expected]) => {
+      const response = await fetch(url, {cache:"reload"});
+      if (!response.ok || response.redirected) throw Error(url);
+      let bytes = await response.clone().arrayBuffer();
+      if (!/\.(png|woff2)$/.test(url)) bytes = new TextEncoder().encode(new TextDecoder().decode(bytes).replace(/\r\n/g,"\n"));
+      const digest = await crypto.subtle.digest("SHA-256",bytes);
+      const hex = Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2,"0")).join("");
+      if (hex !== expected) throw Error("Sai nội dung " + url);
+      return [url,response];
+    }));
+    const cache = await caches.open(cacheName);
+    try {
+      for (const [url,response] of checked) await cache.put(url,response);
+    } catch (error) {
+      await caches.delete(cacheName);
+      throw error;
+    }
+  })());
+});
+// Service worker mới chờ mọi cửa sổ của bản cũ đóng.
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys())
+      if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("fetch", event => {
+  const req = event.request;
+  if (req.method !== "GET" || !req.url.startsWith(scope)) return;
+  const url = new URL(req.url);
+  url.search = ""; url.hash = "";
+  const target = url.href === scope && req.mode === "navigate" ? new URL("index.html",scope).href : url.href;
+  if (assets.has(target)) event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(target)) || Response.error()));
+});
+

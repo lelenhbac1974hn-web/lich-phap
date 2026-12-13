@@ -53,12 +53,21 @@ document.addEventListener("click", e => {
 let tamSao = null;
 /* Tấm trượt: nút đóng và phần đầu (dau, nếu có) đứng yên; chỉ thân cuộn khi nội dung dài hơn màn hình */
 function moTam(html, lop, dau) {
+  const nutMo = tamSao?.nutMo || document.activeElement;
   dongTam();
   tamSao = document.createElement("div");
   tamSao.className = `tam-lop ${lop || ""}`;
   tamSao.setAttribute("role", "dialog"); tamSao.setAttribute("aria-modal", "true");
   tamSao.innerHTML = `<div class="tam"><button type="button" class="tam-dong" aria-label="Đóng">✕</button>${dau ? `<div class="tam-dau">${dau}</div>` : ""}<div class="tam-cuon">${html}</div></div>`;
   document.body.appendChild(tamSao);
+  tamSao.nutMo = nutMo;
+  tamSao.querySelector(".tam-dong").focus({preventScroll:true});
+  tamSao.addEventListener("keydown", e => {
+    if (e.key !== "Tab") return;
+    const ds = [...tamSao.querySelectorAll("button:not(:disabled),input:not(:disabled),a[href],select,textarea,[tabindex='0']")].filter(n => n.getClientRects().length);
+    const den = e.shiftKey ? ds.at(-1) : ds[0];
+    if (document.activeElement === (e.shiftKey ? ds[0] : ds.at(-1)) && den) { e.preventDefault(); den.focus(); }
+  });
   requestAnimationFrame(() => tamSao && tamSao.classList.add("hien"));
   tamSao.addEventListener("click", e => {
     if (e.target === tamSao || e.target.closest(".tam-dong")) { dongTam(true); return; }
@@ -76,12 +85,14 @@ function moTam(html, lop, dau) {
 function dongTam(nguoiDung) {
   if (!tamSao) return;
   const t = tamSao; tamSao = null; t.classList.remove("hien"); setTimeout(() => t.remove(), 320);
+  t.inert = true;
+  if (nguoiDung && t.nutMo?.isConnected) t.nutMo.focus({preventScroll:true});
   if (nguoiDung && t.dataset.veTra != null) moTraSao(t.dataset.tim || "", +t.dataset.veTra);
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") dongTam(true); });
 
 /* ── Giới thiệu chương trình · căn cứ xem sao · tài liệu ── */
-const PHIEN_BAN = "1.45.0";
+const PHIEN_BAN = "1.46.0";
 /* Menu hệ thống (bấm logo 曆): danh sách mục, mỗi mục mở một trang con có nút quay lại.
    Thêm tùy chọn sau này: thêm một dòng vào MENU và nội dung trang trong trangMenu. */
 const MENU = [
@@ -126,7 +137,7 @@ function trangMenu(id) {
             <button type="button" class="nut nho" data-luu-nam>${ic("luu")}<span>Lưu</span></button>
             ${nam ? `<button type="button" class="mn-xoa-nam" data-xoa-nam>${ic("xoa")}<span>Xoá</span></button>` : ""}</div>
           <p class="mn-bao" id="mn-nam-bao" role="status">${nam ? `${window.BieuTuong.conGiap(tuoi)} Tuổi <b>${ccCuaNam(nam)}</b> · ngày <b>${CHI[(tuoi + 6) % 12]}</b> là ngày xung tuổi, mười hai ngày gặp một lần.` : ""}</p>
-          <p class="mn-mota">Không bắt buộc. Nhập năm sinh thì ngày nào xung tuổi, tờ lịch ghi một dòng nhắc và lịch tháng có chấm xanh. Tuổi tính theo năm âm lịch: sinh trước Tết thì nhập năm liền trước. Năm sinh chỉ lưu trong máy của bạn.</p></section>`;
+          <p class="mn-mota">Nhắc tự động hiện trên lịch khi mở ứng dụng. Nhập năm sinh thì ngày nào xung tuổi, tờ lịch ghi một dòng nhắc và lịch tháng có chấm xanh. Lời nhắc xung tuổi theo ngày dân sự của máy. Từ 23 giờ, mục Giờ dùng ngày Can Chi kế tiếp. Người sinh trước Tết nhập năm âm lịch liền trước. Năm sinh được lưu trên máy và có trong tệp sao lưu khi bạn xuất.</p></section>`;
     })(),
     "huong-dan": `<section><h4>Dùng nhanh</h4><ol>
         <li><b>Xem ngày:</b> thẻ Ngày, vuốt để đổi ngày; bấm “Hôm nay” để quay về; ô ngày trên cùng để nhảy tới ngày bất kỳ.</li>
@@ -242,15 +253,22 @@ function moGioiThieu(muc) {
     /* Trang Nhắc tự động (1.45.0): bật tắt nhắc rằm, lưu hoặc xoá năm sinh; xong vẽ lại trang và tờ lịch */
     const td = e.target.closest("[data-nhac-ram],[data-luu-nam],[data-xoa-nam]");
     if (td) {
-      if (td.dataset.nhacRam) datNhacRam(td.dataset.nhacRam === "1");
-      else if ("xoaNam" in td.dataset) datNamSinh(null);
+      let daLuu;
+      if (td.dataset.nhacRam) daLuu = datNhacRam(td.dataset.nhacRam === "1");
+      else if ("xoaNam" in td.dataset) daLuu = datNamSinh(null);
       else {
         const n = Number(el.querySelector("#mn-nam-sinh").value);
-        if (!namSinhHopLe(n)) { const b = el.querySelector("#mn-nam-bao"); b.textContent = "Năm sinh cần là số từ 1900 đến 2100."; b.classList.add("loi"); return; }
-        datNamSinh(n);
+        if (!namSinhHopLe(n) || n > new Date().getFullYear()) { const b = el.querySelector("#mn-nam-bao"); b.textContent = "Nhập năm sinh từ 1900 đến năm hiện tại."; b.classList.add("loi"); return; }
+        daLuu = datNamSinh(n);
       }
       const y = el.querySelector(".tam-cuon").scrollTop;
       veTrang("nhac-tu-dong"); el.querySelector(".tam-cuon").scrollTop = y;
+      if (!daLuu) {
+        const bao = el.querySelector("#mn-nam-bao");
+        bao.textContent = "Không lưu được thiết lập nhắc. Hãy kiểm tra quyền lưu dữ liệu hoặc dung lượng rồi thử lại.";
+        bao.classList.add("loi");
+        return;
+      }
       ve();
       return;
     }

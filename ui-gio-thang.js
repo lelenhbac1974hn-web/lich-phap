@@ -183,30 +183,6 @@ const gioHienTai = () => Math.floor(((new Date().getHours() + 1) % 24) / 2);
    sách ở doi-chieu-gio.md, quyết ở quyet-dinh-gio.md) — phép tốt cộng 1; phép xấu chặn mức: "tran_xau" tối đa Xấu,
    "tran_rat_xau" là Rất xấu (kỵ lớn quyết định mức, như luận ngày). Đồng hồ nhỏ và vạch thời gian trôi chỉ hiện khi xem hôm nay. */
 const MUC_GIO = [["Rất xấu", "b0"], ["Xấu", "b1"], ["Bình thường", "b2"], ["Tốt", "b3"], ["Rất tốt", "b4"]];
-const TEN_PHEP_GIO = { quy_nhan: "Quý nhân", khong_vong: "Giờ không vong", sat_chu_gio: "Sát chủ giờ", thien_phien: "Thiên phiên địa phúc", dinh_cuc: "Giờ tốt định cục" };
-/* Các phép giờ của gio-phep.js trúng từng giờ trong ngày (theo can ngày, tháng âm, can chi ngày hoặc chi giờ) */
-function phepCuaGio(jG, aG, viec) {
-  const P = window.GIO_PHEP || {}, can = (jG + 9) % 10, chi = (jG + 1) % 12;
-  let k = 0; while (k % 10 !== can || k % 12 !== chi) k++;
-  const khoa = { can_ngay: can, thang_am: thangAnSao(aG) - 1, can_chi_ngay: k };
-  return CHI.map((_, i) => {
-    const r = { tot: [], xau: [], tran: null, huong: null };
-    for (const [id, p] of Object.entries(P)) {
-      if (!p.viec.includes("*") && !p.viec.includes(viec)) continue;
-      if (p.theo === "chi_gio") { r.huong = p.bang[i]; continue; }
-      if (!(p.bang[khoa[p.theo]] || []).includes(i)) continue;
-      const x = { id, ten: TEN_PHEP_GIO[id] || p.ten, han: p.han, loi: p.loi, nguon: p.nguon };
-      if (p.loai === "tot") r.tot.push(x);
-      else { r.xau.push(x); r.tran = Math.min(r.tran ?? 4, p.tacDong === "tran_rat_xau" ? 0 : 1); }
-    }
-    return r;
-  });
-}
-function mucGio(g, ln, viec, ph) {
-  const d = (g.hd ? 1 : viec === "chung" ? 0 : -1) + (viec === "xuathanh" ? (ln.tot ? 1 : -1) : 0) + (ph ? ph.tot.length : 0);
-  const m = Math.max(0, Math.min(4, 2 + d));
-  return ph && ph.tran != null ? Math.min(m, ph.tran) : m;
-}
 let dgCuon = null; // ngày đã tự cuộn tới giờ hiện tại (chỉ cuộn một lần mỗi ngày, các lần vẽ lại giữ chỗ cuộn của người dùng)
 function cuonToiGio() {
   const ds = document.querySelector("#mat-gio .dg-ds"), d = ds && ds.querySelector(".dg-dong.dang");
@@ -222,7 +198,7 @@ function veMatGio(x) {
   const tenViec = (typeof DAI_VIEC !== "undefined" && DAI_VIEC[viec.id] || [viec.ten])[0];
   const canNgay = (jG + 9) % 10, chiNgay = (jG + 1) % 12;
   const PH = phepCuaGio(jG, aG, viec.id);
-  const dong = gio.map(g => { const ln = lucNham(aG, g.i), ph = PH[g.i]; return { g, ln, ph, m: MUC_GIO[mucGio(g, ln, viec.id, ph)] }; });
+  const dong = gio.map(g => { const ln = lucNham(aG, g.i), ph = PH[g.i]; return { g, ln, ph, m: MUC_GIO[mucGio(g, ln, viec.id, ph)] || ["Không đủ căn cứ", ""] }; });
   const tot = dong.filter(r => r.m[1] === "b3" || r.m[1] === "b4").map(r => r.g.chi);
   /* Đồng hồ nhỏ: mặt kim + số giờ, cùng giờ can chi hiện tại và mức của nó */
   let dongHo = "", troi = 0;
@@ -241,8 +217,8 @@ function veMatGio(x) {
     const ly = [`${g.hd ? "Hoàng đạo" : "Hắc đạo"} · ${g.than}`].concat(ph.xau.map(p => `<span class="dg-xau">${p.ten}</span>`),
       ph.tot.map(p => p.ten), xh ? [`Đón giờ đi: ${ln.t}`] : []).join(" · ");
     const nguon = ["hoàng đạo: Thông Thư tr.45–47"].concat(xh ? ["đón giờ đi: Thông Thư tr.117–119"] : [],
-      ph.tot.concat(ph.xau).map(p => `${chuThuong(p.ten)}: ${p.nguon.replace(/\s*\(.*\)$/, "")}`), xh && ph.huong ? ["hướng đi theo giờ: Ngọc hạp ký chữ Hán, quyển 3, tr.55"] : []);
-    const luan = mo ? `<div class="dg-luan">
+      ph.tot.concat(ph.xau).map(p => `${chuThuong(p.ten)}: ${(p.nguon || "").replace(/\s*\(.*\)$/, "")}`), xh && ph.huong ? ["hướng đi theo giờ: Ngọc hạp ký chữ Hán, quyển 3, tr.55"] : []);
+    const luan = mo && !ph.duCanCu ? '<div class="dg-luan"><p>Thiếu dữ liệu phép giờ cho việc đang chọn.</p></div>' : mo ? `<div class="dg-luan">
         <p>Giờ <b>${g.can} ${g.chi}</b> (${g.khung} giờ) là giờ <b>${g.than}</b> ${g.hd ? "hoàng đạo" : "hắc đạo"}: ${chuThuong((Y_THAN[g.than] || "").replace(/\.$/, ""))}.
         ${xh ? `Theo phép đón giờ đi, giờ này vào cung <b>${ln.t}</b> — ${ln.tot ? "giờ tốt để lên đường" : "giờ kém, nên tránh khi lên đường"}.`
           : viec.id === "chung" ? (g.hd ? "Việc thường làm vào giờ này thuận." : "Việc thường vẫn làm được; việc lớn nên chọn giờ hoàng đạo.")
@@ -266,7 +242,7 @@ function veMatGio(x) {
   /* Đầu tờ (đồng hồ, việc và số giờ tốt, hướng của ngày) đứng yên; chỉ danh sách 12 giờ cuộn */
   $("mat-gio").innerHTML = `
     <div class="tg-dau dg-dau"><div class="dg-td"><h3>Giờ trong ngày</h3><span class="dg-phu">${nhanNgay(x.j, true)} · ${nhanAm(x.j)} · ${jG !== x.j ? "từ 23 giờ sang ngày" : "ngày"} ${ccNgay(jG)}</span></div>${dongHo}</div>
-    <p class="dg-tom">${esc(tenViec)}: <b>${tot.length} giờ tốt</b>${tot.length ? " — " + tot.join(" · ") : ""}</p>
+    <p class="dg-tom">${esc(tenViec)}: <b>${PH[0].duCanCu ? tot.length + " giờ tốt" : "Không đủ căn cứ"}</b>${tot.length ? " — " + tot.join(" · ") : ""}</p>
     <div class="dg-huong"><span>Hỷ thần <b>${HY_THAN[canNgay]}</b></span><span>Tài thần <b>${TAI_THAN[canNgay]}</b></span><span>Ngày xung <b>${CHI[(chiNgay + 6) % 12]}</b>${window.BieuTuong.conGiap(chiNgay + 6)}</span><span>Khởi giờ <b>${CAN[(canNgay * 2) % 10]} Tý</b></span></div>
     <ol class="dg-ds">${hang}</ol>`;
   const moi = document.querySelector("#mat-gio .dg-ds");

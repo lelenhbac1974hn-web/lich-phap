@@ -51,10 +51,12 @@
     dangLay = true;
     try {
       const v = await viTri();
+      if (!dangBat()) return;
       const u = `https://api.open-meteo.com/v1/forecast?latitude=${v.lat}&longitude=${v.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
       const r = await fetch(u, { cache: "no-store" });
       if (!r.ok) throw new Error("http " + r.status);
       const d = await r.json();
+      if (!dangBat()) return;
       ghi(KHOA_SL, { ngay: ngayNay(), luc: Date.now(), lat: v.lat, lon: v.lon, lucViTri: v.lucViTri,
         nd: Math.round(d.current.temperature_2m), ma: d.current.weather_code, ngayDem: d.current.is_day === 1,
         cao: Math.round(d.daily.temperature_2m_max[0]), thap: Math.round(d.daily.temperature_2m_min[0]) });

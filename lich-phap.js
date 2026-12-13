@@ -80,9 +80,10 @@ function leapOffset(a11, tz) {
 }
 function solar2Lunar(dd, mm, yy, tz) {
   const dayNumber = jdFromDate(dd, mm, yy);
-  const k = INT((dayNumber - 2415021.076998695) / 29.530588853);
-  let monthStart = getNewMoonDay(k + 1, tz);
-  if (monthStart > dayNumber) monthStart = getNewMoonDay(k, tz);
+  let k = INT((dayNumber - 2415021.076998695) / 29.530588853);
+  // Đi lùi từ kỳ sóc ước lượng tới đầu tháng đã bắt đầu theo giờ địa phương.
+  let monthStart = getNewMoonDay(++k, tz);
+  while (monthStart > dayNumber) monthStart = getNewMoonDay(--k, tz);
   let a11 = lunarM11(yy, tz),
     b11 = a11,
     lunarYear;
@@ -114,6 +115,8 @@ function solar2Lunar(dd, mm, yy, tz) {
   };
 }
 function lunar2Jd(ld, lm, ly, lleap, tz) {
+  if (![ld, lm, ly].every(Number.isInteger) || ld < 1 || ld > 30 || lm < 1 || lm > 12 ||
+      ![true, false, 0, 1].includes(lleap) || !Number.isFinite(tz)) return null;
   let a11, b11;
   if (lm < 11) {
     a11 = lunarM11(ly - 1, tz);
@@ -132,7 +135,9 @@ function lunar2Jd(ld, lm, ly, lleap, tz) {
     if (lleap || off >= lo) off += 1;
   }
   const k = INT(0.5 + (a11 - 2415021.076998695) / 29.530588853);
-  return getNewMoonDay(k + off, tz) + ld - 1;
+  const j = getNewMoonDay(k + off, tz) + ld - 1;
+  const a = solar2Lunar(...jdToDate(j), tz);
+  return a.year === ly && a.month === lm && a.day === ld && a.leap === Boolean(lleap) ? j : null;
 }
 const amCuaJd = j => solar2Lunar(...jdToDate(j), TZ);
 

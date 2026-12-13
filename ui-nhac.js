@@ -88,13 +88,16 @@ function chuanHoa(n) {
 }
 function docNhac() {
   try {
-    const a = JSON.parse(localStorage.getItem(KHOA_NHAC) || "[]");
+    const a = JSON.parse(docChon(KHOA_NHAC) || "[]");
     return Array.isArray(a) ? a.filter(hopLe).map(chuanHoa) : [];
   } catch (e) { return []; }
 }
 let nhac = docNhac(), dangSua = null, nhacChon = null;
 function luuNhac() {
-  try { localStorage.setItem(KHOA_NHAC, JSON.stringify(nhac)); return true; } catch (e) { return false; }
+  if (ghiChon(KHOA_NHAC, JSON.stringify(nhac))) return true;
+  nhac = docNhac();
+  baoTam("Không lưu được ngày lặp lại. Hãy kiểm tra dung lượng rồi thử lại.");
+  return false;
 }
 
 /* Thông tin âm – dương của một ngày, có nhớ đệm */
@@ -197,7 +200,7 @@ function moTamNhac(n) {
       const cu = nhac.slice();
       nhac = nhac.filter(x => x.id !== n.id);
       if (dangSua === n.id) xoaForm();
-      nhacChon = null; luuNhac(); ve();
+      nhacChon = null; if (!luuNhac()) return; ve();
       baoTam(`Đã xoá “${esc(n.ten)}”`, () => { nhac = cu; luuNhac(); ve(); });
     }
   });
@@ -377,6 +380,8 @@ function docForm() {
   const toiDa = am ? 30 : NGAY_TOI_DA[n.thang - 1];
   if (!soNguyen(n.ngay, 1, toiDa)) return { loi: n.ngay == null ? "Chưa chọn ngày." : `Ngày phải từ 1 đến ${toiDa}${am ? " (tháng âm dài nhất 30 ngày)" : ` với tháng ${n.thang} dương lịch`}.`, o: "n-ngay-chon" };
   if (n.nam != null && !soNguyen(n.nam, 1800, 2199)) return { loi: "Năm phải từ 1800 đến 2199, hoặc để trống.", o: "n-nam" };
+  if (n.nam != null && LOAI[n.loai].lich === "am" && lunar2Jd(n.ngay, n.thang, n.nam, false, TZ) == null)
+    return { loi: "Ngày âm này không có trong tháng thường của năm đã nhập.", o: "n-nam" };
   const tl = loiTuongLai(n);
   if (tl) return { loi: tl, o: "n-nam" };
   return { n };
@@ -424,10 +429,10 @@ function ganNhac() {
     if (kq.loi) { $("n-loi").textContent = kq.loi; $(kq.o).focus(); return; }
     const moi = chuanHoa(dangSua ? { ...kq.n, id: dangSua } : kq.n);
     nhac = dangSua ? nhac.map(x => x.id === dangSua ? moi : x) : nhac.concat(moi);
-    const ok = luuNhac();
+    if (!luuNhac()) return;
     xoaForm();
     ve();
-    if (!ok) $("n-loi").textContent = "Trình duyệt không cho lưu dữ liệu; lời nhắc sẽ mất khi đóng trang.";
+
   });
   /* Chạm một ngày lặp lại: dòng sáng lên; chạm biểu tượng đầu dòng (hoặc Enter) mới mở tấm chi tiết */
   const chonNhac = (li, mo) => {
@@ -443,7 +448,7 @@ function ganNhac() {
   });
   $("n-xuat").addEventListener("click", () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ung_dung: "lich-phap", phien: 2, nhac, viec }, null, 2)], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ung_dung: "lich-phap", phien: 3, nhac, viec, thietLap: { ram: layNhacRam(), nam: layNamSinh() } }, null, 2)], { type: "application/json" }));
     const t = ttNgay(jdHomNay());
     a.download = `lich-phap-sao-luu-${t.yy}${hai(t.mm)}${hai(t.dd)}.json`;
     a.click();
@@ -456,17 +461,42 @@ function ganNhac() {
     if (!f) return;
     try {
       const d = JSON.parse(await f.text());
-      const ds = (Array.isArray(d) ? d : d && d.nhac) || [];
-      const khoa = n => `${n.loai}|${n.ngay}|${n.thang}|${n.ten.trim().toLowerCase()}`;
-      const co = new Set(nhac.map(khoa));
-      const them = ds.filter(hopLe).filter(n => !co.has(khoa(n))).map(n => chuanHoa({ ...n, id: null }));
-      nhac = nhac.concat(them);
-      const dsViec = (d && Array.isArray(d.viec) ? d.viec : []).filter(v => v && v.ten);
-      const coViec = new Set(viec.map(v => `${v.ten.trim().toLowerCase()}|${v.jd}|${v.gio}`));
-      const themViec = dsViec.map(v => chuanViec({ ...v, id: null })).filter(v => !coViec.has(`${v.ten.trim().toLowerCase()}|${v.jd}|${v.gio}`));
-      viec = viec.concat(themViec);
-      luuNhac(); luuViec(); ve();
-      baoTam(`Đã nhập ${them.length} ngày lặp lại và ${themViec.length} việc mới${ds.length - them.length + dsViec.length - themViec.length ? ` · bỏ qua ${ds.length - them.length + dsViec.length - themViec.length} mục trùng` : ""}.`);
+      const cu = Array.isArray(d);
+      if (!cu && (!d || d.ung_dung !== "lich-phap" || ![1,2,3].includes(d.phien) || !Array.isArray(d.nhac)
+        || !(d.phien === 1 && d.viec == null || Array.isArray(d.viec)))) throw Error();
+      const ds = cu ? d : d.nhac, dsViec = cu ? [] : d.viec || [];
+      if (!ds.every(n => hopLe(n) && Object.hasOwn(LOAI,n.loai)) ||
+          !dsViec.every(v => typeof v?.ten === "string" && v.ten.trim() &&
+            (v.jd == null || soNguyen(v.jd, 2415021, 2524593)) &&
+            (v.gio == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(v.gio)))) throw Error();
+      const tl = d.phien === 3 ? d.thietLap : null;
+      if (d.phien === 3 && (!tl || typeof tl.ram !== "boolean" ||
+          !(tl.nam === null || namSinhHopLe(tl.nam)))) throw Error();
+      const khoaNhac = n => JSON.stringify([n.loai,n.ngay,n.thang,n.ten.trim().toLowerCase()]);
+      const khoaViec = v => JSON.stringify([v.ten.trim().toLowerCase(),v.jd,v.gio]);
+      function mucMoi(ds, cu, chuan, khoa) {
+        const co = new Set(cu.map(khoa));
+        return ds.map(x => chuan({...x,id:null})).filter(x => {
+          const k = khoa(x);
+          if (co.has(k)) return false;
+          co.add(k);
+          return true;
+        });
+      }
+      const them = mucMoi(ds, nhac, chuanHoa, khoaNhac), themViec = mucMoi(dsViec, viec, chuanViec, khoaViec);
+      const trung = ds.length + dsViec.length - them.length - themViec.length;
+      const tomTat = `Thêm ${them.length} ngày lặp lại, ${themViec.length} việc. Bỏ qua ${trung} mục trùng.`;
+      const caiDat = tl ? `Nhắc rằm: ${tl.ram ? "bật" : "tắt"}. Năm sinh: ${tl.nam ?? "để trống"}.` : "Giữ thiết lập nhắc hiện tại.";
+      if (!confirm(tomTat + "\n" + caiDat + "\nNhập vào máy này?")) return;
+      const nhacMoi = nhac.concat(them), viecMoi = viec.concat(themViec);
+      const thay = {[KHOA_NHAC]:JSON.stringify(nhacMoi), [KHOA_VIEC]:JSON.stringify(viecMoi)};
+      if (tl) {
+        thay["lichphap:nhac-ram"] = tl.ram ? "1" : "0";
+        thay["lichphap:nam-sinh"] = tl.nam == null ? null : String(tl.nam);
+      }
+      if (!ghiBoNhac(thay)) { baoTam("Không lưu được bản nhập. Dữ liệu cũ vẫn còn."); return; }
+      nhac = nhacMoi; viec = viecMoi; ve();
+      baoTam("Đã nhập. " + tomTat);
     } catch (err) {
       baoTam("Tệp không đọc được: không phải tệp sao lưu của Lịch Pháp.");
     }
@@ -501,12 +531,22 @@ function chuanViec(v) {
     xong: !!v.xong, xongLuc: Number(v.xongLuc) || null, taoLuc: Number(v.taoLuc) || Date.now(), daBao: !!v.daBao
   };
 }
-let viec = (() => {
-  try { const a = JSON.parse(docKhoa(KHOA_VIEC, "[]")); return Array.isArray(a) ? a.filter(v => v && v.ten).map(chuanViec) : []; }
+function docViec() {
+  try { const a = JSON.parse(docChon(KHOA_VIEC) || "[]"); return Array.isArray(a) ? a.filter(v => v && v.ten).map(chuanViec) : []; }
   catch (e) { return []; }
-})();
+}
+let viec = docViec();
 let locViec = "homnay", viecChon = null, viecSua = null;
-const luuViec = () => ghiKhoa(KHOA_VIEC, JSON.stringify(viec));
+window.addEventListener("storage", e => {
+  if (e.storageArea !== localStorage || (e.key !== KHO_BO && e.key !== null && !KHO_TRUONG.includes(e.key))) return;
+  nhac = docNhac(); viec = docViec(); ve();
+});
+function luuViec() {
+  if (ghiChon(KHOA_VIEC, JSON.stringify(viec))) return true;
+  viec = docViec();
+  baoTam("Không lưu được việc. Hãy kiểm tra dung lượng rồi thử lại.");
+  return false;
+}
 
 /* ── Hiểu câu tiếng Việt: ngày, giờ, lặp, ưu tiên ── */
 function phanTichViec(goc) {
@@ -705,7 +745,7 @@ function baoTam(noiDung, hoanTac, giuLau) {
   clearTimeout(henBao);
   el.innerHTML = `<span>${noiDung}</span>${hoanTac ? '<button type="button" id="bt-hoan">' + ic("moLai") + '<span>Hoàn tác</span></button>' : ""}`;
   el.classList.add("hien"); el.removeAttribute("aria-hidden");
-  if (hoanTac) $("bt-hoan").onclick = () => { hoanTac(); el.classList.remove("hien"); };
+  if (hoanTac) $("bt-hoan").onclick = () => { el.classList.remove("hien"); hoanTac(); };
   henBao = setTimeout(() => { el.classList.remove("hien"); el.setAttribute("aria-hidden", "true"); }, giuLau ? 9000 : 4500);
 }
 
@@ -734,7 +774,7 @@ function moTamViec(v) {
       const cu = viec.slice();
       viec = viec.filter(x => x.id !== v.id);
       if (viecSua === v.id) dongFormViec();
-      viecChon = null; luuViec(); ve();
+      viecChon = null; if (!luuViec()) return; ve();
       baoTam(`Đã xoá “${esc(v.ten)}”`, () => { viec = cu; luuViec(); ve(); });
     }
   });
@@ -800,8 +840,7 @@ function capNhatViec(id, sua) {
   const truoc = { ...viec[i] };
   viec[i] = chuanViec({ ...viec[i], ...sua });
   if ("jd" in sua || "gio" in sua) viec[i].daBao = false;
-  luuViec();
-  return truoc;
+  return luuViec() ? truoc : null;
 }
 function tichViec(id) {
   const v = viec.find(x => x.id === id);
@@ -811,11 +850,11 @@ function tichViec(id) {
   if (v.xong) { capNhatViec(id, { xong: false, xongLuc: null }); ve(); return; }
   if (v.lap !== "khong") {
     const tiep = ngayLapTiep(v);
-    capNhatViec(id, { jd: tiep });
+    if (!capNhatViec(id, { jd: tiep })) return;
     ve();
     baoTam(`Đã xong “${esc(v.ten)}” · lần tới ${nhanNgayViec(tiep)}`, hoan);
   } else {
-    capNhatViec(id, { xong: true, xongLuc: Date.now() });
+    if (!capNhatViec(id, { xong: true, xongLuc: Date.now() })) return;
     ve();
     baoTam(`Đã xong “${esc(v.ten)}”`, hoan);
   }
@@ -1006,8 +1045,8 @@ function ganViec() {
     const du = { ten, jd: oSangJd($("v-ngay").value), gio: $("v-gio").value || null, uuTien: docUu(), lap: $("v-lap").value, ghi: $("v-ghi").value, bieu: docBieu("v-bieu") };
     if (du.lap !== "khong" && du.jd == null) du.jd = jdHomNay();
     let id;
-    if (viecSua) { capNhatViec(viecSua, du); id = viecSua; baoTam(`Đã lưu “${esc(ten)}”`); }
-    else { const v = chuanViec(du); viec.push(v); luuViec(); id = v.id; }
+    if (viecSua) { if (!capNhatViec(viecSua, du)) return; id = viecSua; baoTam(`Đã lưu “${esc(ten)}”`); }
+    else { const v = chuanViec(du); viec.push(v); if (!luuViec()) return; id = v.id; }
     const vMoi = viec.find(v => v.id === id);
     dongFormViec();
     viecChon = id;
@@ -1030,7 +1069,7 @@ function ganViec() {
     const li = e.target.closest("[data-viec-id]"), id = li && li.dataset.viecId;
     if (e.target.closest("[data-xoa-xong]")) {
       const cu = viec.slice(), n = viec.filter(v => v.xong).length;
-      viec = viec.filter(v => !v.xong); luuViec(); ve();
+      viec = viec.filter(v => !v.xong); if (!luuViec()) return; ve();
       baoTam(`Đã xoá ${n} việc đã xong`, () => { viec = cu; luuViec(); ve(); });
       return;
     }

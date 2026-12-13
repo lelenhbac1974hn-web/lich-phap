@@ -3,7 +3,8 @@
 Lịch vạn niên âm dương cho người Việt: mỗi ngày là một tờ lịch có âm lịch, can chi, tiết khí, trực,
 nhị thập bát tú, giờ hoàng đạo và sao tốt xấu theo **Ngọc Hạp Thông Thư**, kèm Nhắc việc và Ngày lặp lại.
 
-**Mở ứng dụng:** https://lelenhbac1974hn-web.github.io/lich-phap/
+
+**Bản chính thức:** https://lelenhbac1974hn-web.github.io/lich-phap/
 
 Ứng dụng web tĩnh, không cần máy chủ, cài được lên màn hình điện thoại và chạy được khi mất mạng
 sau lần mở đầu tiên. Dữ liệu nhắc việc chỉ lưu trong máy người dùng.
@@ -13,7 +14,7 @@ sau lần mở đầu tiên. Dữ liệu nhắc việc chỉ lưu trong máy ng�
 | Thẻ | Nội dung |
 |---|---|
 | **Ngày** | Tờ lịch lật: vuốt trái hoặc lên sang ngày sau, vuốt phải hoặc xuống về ngày trước, mỗi hướng một kiểu lật. Lễ tết hiện trên tờ lịch; nhấn giữ biểu tượng lễ để đọc phong tục, món ăn, ca dao. Câu ca dao, tục ngữ mỗi ngày. |
-| **Giờ** | Mặt đồng hồ 12 canh giờ, giờ hoàng đạo / hắc đạo, hướng Hỷ thần, Tài thần. |
+| **Giờ** | Dải 12 giờ theo việc, đồng hồ nhỏ khi xem hôm nay, giờ hoàng đạo / hắc đạo, hướng Hỷ thần, Tài thần. |
 | **Tháng** | Lịch tháng âm dương, tô màu ngày tốt xấu theo việc đang xem, đánh dấu lễ tết, ngày có nhắc. |
 | **Luận giải** | Xét ngày theo việc (việc chung, động thổ · khởi công, ký kết hợp đồng, khai trương · bàn giao, xuất hành) bằng hai kiểu: **Cộng sao** (thang điểm) và **Theo sách** (quy tắc Ngọc Hạp Thông Thư: sáu ngày đại kỵ không sao nào cứu, ngày kiêng theo việc, hoàng đạo, trực, sao tốt xấu hợp việc ), trực, sao Ngọc Hạp của ngày, tra cứu 155 sao (nghĩa, nên, kỵ, cách an theo tháng). |
 | **Nhắc** | *Nhắc việc*: gõ câu tự nhiên ("Họp giao ban 8h sáng mai", "Đi lễ chùa rằm tháng tới") — tự hiểu ngày, giờ, lặp lại, ưu tiên; xác nhận trước khi đánh dấu xong việc chưa tới hẹn. *Ngày lặp lại*: giỗ theo âm lịch, sinh nhật, kỷ niệm theo dương lịch ("Giỗ bố 20/10 âm, năm mất 2021"). Mỗi mục có biểu tượng vẽ sẵn (tự chọn theo nội dung hoặc chọn tay), sắp gần nhất lên đầu, chạm để xem ghi chú. |
@@ -89,13 +90,13 @@ tuổi người, theo giờ, cưới hỏi, an táng có trong cơ sở tri th�
 | `index.html`, `style.css` | Giao diện |
 | `lich-phap.js` | Lõi lịch pháp, danh sách sao dùng để luận ngày, lễ tết, ca dao |
 | `ngoc-hap.js` | Cơ sở dữ liệu 155 sao Ngọc Hạp (nghĩa, nên, kỵ, bảng an 12 tháng) — nguồn duy nhất của bảng an sao |
-| `luan-giai.js` | 40 quy tắc luận ngày rút từ chương luận giải Ngọc Hạp Thông Thư (sinh tự động) |
+| `luan-giai.js` | 72 quy tắc luận ngày rút từ chương luận giải Ngọc Hạp Thông Thư (sinh tự động) |
 | `luan-sach.js` | Bộ máy "Luận theo sách" |
 | `le-tet.js` | Thiệp lễ tết (phong tục, món ăn, hiệu ứng) |
 | `bieu-tuong.js` | Bộ biểu tượng vẽ nét cho Nhắc việc và Ngày lặp lại |
 | `ui-chung.js` | Giao diện — phần dùng chung: hằng, tiện ích, trạng thái, chuyển mục, chiều cao màn hình |
 | `ui-to-lich.js` | Tờ lịch, lễ tết, hiệu ứng lật, vuốt, cảnh theo mùa |
-| `ui-gio-thang.js` | Thẻ phán định (Cộng sao / Theo sách), mặt đồng hồ giờ, trực · thần · tú, lịch tháng |
+| `ui-gio-thang.js` | Thẻ phán định (Cộng sao / Theo sách), dải 12 giờ, trực · thần · tú, lịch tháng |
 | `ui-sao.js` | Sao Ngọc Hạp của ngày, thẻ sao, tra cứu, trang Giới thiệu |
 | `ui-nhac.js` | Nhắc việc, Ngày lặp lại, hiểu câu tiếng Việt |
 | `ui-nang-cao.js`, `ma-nang-cao.js` | Lớp nâng cao: mở khóa bằng mã, ô năm sinh, cưới hỏi và nhập trạch theo tuổi |
@@ -120,3 +121,13 @@ Phông chữ Be Vietnam Pro và Bodoni Moda theo giấy phép SIL OFL 1.1.
 
 *This repository is source-available, not open source. Publishing this app or any derivative on any
 app store, or any commercial use, is prohibited without the author's written permission. See LICENSE.*
+
+## Cập nhật v1.46.0
+
+Mở Menu → Nhắc tự động để bật nhắc rằm, mồng Một và xung tuổi. Các dòng nhắc hiện trên lịch. Nhắc việc có thể hiện thông báo khi ứng dụng đang chạy và đã được cấp quyền. Thời tiết chỉ xin vị trí sau khi bật, làm tròn tới 0,1 độ trước khi gửi tới Open-Meteo.
+
+Ngày dân sự dùng đồng hồ của thiết bị. Âm lịch tính theo UTC+7. Khi xem hôm nay từ 23 giờ, mục Giờ chuyển ngày Can Chi; nhắc xung tuổi trên tờ lịch vẫn tính theo ngày dân sự. Người sinh trước Tết cần nhập năm âm lịch tương ứng.
+
+Nhắc → Xuất ra tệp tạo JSON phiên 3 chứa việc, ngày lặp lại, nhắc rằm và năm sinh. Cất bản sao ở nơi riêng. Nhập từ tệp cho xem số mục thêm, mục trùng và các thiết lập sẽ áp dụng trước khi xác nhận. Tệp phiên 2 hoặc mảng nhắc cũ giữ thiết lập hiện tại. Khôi phục ghi cả bộ trong một lần.
+
+`thoi-gian.js` xác định ngày dân sự và ngày Can Chi. `luan-gio.js` chấm giờ theo bảng `gio-phep.js`. `nhac-tu-dong.js` lập lời nhắc trên lịch. `kho-nhac.js` đọc dữ liệu cũ và lưu nguyên bộ. `worker.in` và `python tao_cache.py` tạo service worker từ mã băm tài nguyên. Khi đã tải đủ bản mới, đóng các cửa sổ Lịch Pháp rồi mở lại để chuyển phiên bản.
