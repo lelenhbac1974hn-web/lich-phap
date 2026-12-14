@@ -36,24 +36,32 @@ function loiLuan(x) {
   let b; try { b = LUAN_VAN2.ghep(x.j, st.viec); } catch (e) { return ""; }
   const tho = k => b.tho.filter(t => t.sau === k + 1).map(t => `${t.dan ? `<p>${esc(t.dan)}</p>` : ""}
     <blockquote class="pd-tho">${t.t.map(x => "<span>" + esc(x) + "</span>").join("")}<small>${esc(t.nguon.replace(/\s*\(.*\)$/, ""))}</small></blockquote>`).join("");
-  if (st.viec === "chung") {
-    const {chung, apDung} = b.danY;
-    const dong = apDung.map(r => {
-      const ten = VIEC.find(v => v.id === r.id).ten.split(" · ")[0];
-      return `<button type="button" class="pd-ap" data-viec="${r.id}"><b>${esc(ten)}</b>
-        <strong class="${BAC_UI[r.bac].lop}">${esc(BAC_UI[r.bac].t)} ›</strong>
-        <span>${esc(r.ly)}${r.ky ? " · Còn kỵ " + esc(r.ky) : ""}</span></button>`;
-    }).join("");
-    return `<div class="pd-loi pd-chung"><h4>Căn cứ</h4><p>${esc(chung.ly)}</p>
-      <h4>Điều cần lưu ý</h4><p>${chung.luu.map(esc).join("<br>") || "Không có lưu ý thêm theo phép xét ngày."}</p>
-      <h4>Áp dụng từng việc</h4>${dong}
-      <details><summary>Đọc lời bình và trích dẫn</summary>${b.doan.map((d,k)=>`<p>${esc(d)}</p>${tho(k)}`).join("")}</details></div>`;
-  }
-  return `<div class="pd-loi"><h4>Lời luận</h4>${b.doan.map((d, k) => `<p>${esc(d)}</p>${tho(k)}`).join("")}<p class="pd-loi-ket">${esc(b.ket)}</p></div>`;
+  const {chung:r,apDung} = b.danY;
+  const dong = apDung.map(o => {
+    const ten = VIEC.find(v => v.id === o.id).ten.split(" · ")[0];
+    return `<button type="button" class="pd-ap" data-viec="${o.id}"><b>${esc(ten)}</b>
+      <strong class="${BAC_UI[o.bac].lop}">${esc(BAC_UI[o.bac].t)} ›</strong>
+      <span>${esc(o.ly)}${o.id==="kyket" && o.luu.some(t=>t.includes("giải kiện")) ? " · Xem lưu ý về Giải thần" : ""}${o.ky ? " · Còn kỵ " + esc(o.ky) : ""}</span></button>`;
+  }).join("");
+  const ghi = a => a.map(t=>`<p>${esc(t)}</p>`).join("");
+  const chu = r.bac<2 ? "Điều kỵ quyết định" : "Căn cứ";
+  const thoNgay = b.doan.map((_,k)=>tho(k)).join("");
+  return `<div class="pd-loi pd-chung"><h4>${chu}</h4><p class="pd-can">${esc(r.ly)}</p>
+    ${r.trang.length ? `<small>${esc("Ngọc Hạp Thông Thư · " + r.trang.map(t=>t.replace("TT ","")).join(" · "))}</small>` : ""}
+    <h4>Điều cần lưu ý</h4>
+    ${r.ky ? `<p><b>Còn kỵ</b> · ${esc(r.ky)}</p>` : ""}
+    ${r.giai.length ? `<p><b>Giải thần đã giải</b> · ${esc(r.giai.join(", "))}.${r.bac<2?" Điều kỵ quyết định vẫn còn.":""}</p>` : ""}
+    ${ghi(r.luu) || (!r.ky && !r.giai.length ? "<p>Không có lưu ý thêm theo phép xét ngày.</p>" : "")}
+    <h4>${dong?"Áp dụng từng việc":"Áp dụng"}</h4>${dong || ghi(r.ap)}
+    <details><summary>${thoNgay ? "Lời bình và trích dẫn" : "Lời bình"}</summary>
+      <p>Ngày ${esc(b.ccNgay)} gặp ${esc(x.ls.than.t)} ${x.ls.than.hd?"hoàng đạo":"hắc đạo"}, trực ${esc(x.ls.truc.t)}.
+      ${r.bac<2 ? "Điều chi phối mức ngày là " + esc(r.ly) + "." : r.ky ? "Có điều thuận nhưng vẫn cần xét riêng các sao kỵ." : "Mức ngày được xét theo những điều đã nêu."}
+      ${dong ? "Mỗi việc có điều kiêng riêng, cần xem đúng việc định làm." : esc(r.ap[0])}</p>${thoNgay}</details></div>`;
 }
 function vePhanDinh(x) {
   const sach = st.kieu === "sach", cd = x.cd, ls = x.ls, soBac = sach ? ls.bac : cd.bac, bac = BAC_UI[soBac];
   const viec = VIEC.find(v => v.id === st.viec) || VIEC[0];
+  const tom = !viec.nangCao ? DAN_Y.giaiNgay(ls,viec.id) : null;
   const li = (ds, lop) => ds.map(t => `<li class="${lop}">${esc(t)}</li>`).join("");
   /* Lý do luận theo sách hiện bằng lời thường; số trang sách chỉ giữ trong dữ liệu (luan-sach.js), không đưa lên màn hình */
   /* Tên sao, tên ngày kỵ trong lý do chạm được: mở thẻ giải thích (review 1.30.0 — "chỗ tra không ra") */
@@ -76,21 +84,23 @@ function vePhanDinh(x) {
   const ngayLuan = `<p class="tg-phu">${nhanNgay(x.j, true)} · ${nhanAm(x.j)} · ngày ${ccNgay(x.j)}</p>`;
   $("phan-dinh").innerHTML = dau + ngayLuan + `<div class="tg-than">` + (sach ? `
     <div class="pd-chinh"><div class="pd-bac">${bac.t}</div></div>
-    <div class="pd-ket">${esc(boTrang(ls.ket))}</div>
+    <div class="pd-ket">${esc(tom ? tom.ket : boTrang(ls.ket))}</div>
     ${leLon}
     <hr class="pd-ke">
     ${oTuoi()}
     ${dongKieuKhac(true, cd, ls)}
     ${loiLuan(x)}
+    ${tom ? '<details class="pd-bang"><summary>Tra sao và các điều kiêng</summary>' : ""}
     ${ls.khongCuu.length ? `<div class="pd-chan"><b>Ngày đại kỵ — sao tốt không cứu được</b><ul>${liSach(ls.khongCuu, "tru")}</ul></div>` : ""}
     <div class="pd-ly">
-      <div><h4>Điều tốt</h4><ul>${liSach(ls.tot, "cong") || '<li class="rong">Không có</li>'}</ul></div>
+      <div><h4>Điều tốt</h4><ul>${liSach(DAN_Y.dieuThuan(ls,st.viec), "cong") || '<li class="rong">Không có</li>'}</ul></div>
       ${ls.kyNho ? `<div><h4>Kỵ lớn — nên tránh</h4><ul>${liSach(ls.kyLon, "tru") || khongThem}</ul>
         <h4>Kỵ nhỏ — gia chủ cân nhắc</h4><ul>${liSach(ls.kyNho, "nhac") || '<li class="rong">Không có</li>'}</ul></div>`
         : `<div><h4>Điều kiêng</h4><ul>${liSach(ls.kieng, "tru") || khongThem}</ul></div>`}
     </div>
     ${ls.thamKhao && ls.thamKhao.length ? `<div class="pd-tk"><h4>Sách tham khảo</h4><ul>${ls.thamKhao.map(m => `<li class="${/cat/.test(m.muc) ? "cong" : "tru"}">${esc(m.t)} <small>· ${esc(m.nguon)}</small></li>`).join("")}</ul></div>` : ""}
     ${ls.nhac.length ? `<ul class="pd-nhac">${liSach(ls.nhac, "nhac")}</ul>` : ""}
+    ${tom ? "</details>" : ""}
     ${thongSoNgay(x)}
     <p class="pd-nguon">${ls.kyNho ? "Sách chính: Ngọc Hạp Thông Thư; Chánh Tông, bản chữ Hán chỉ để tham khảo. " : ""}Xét theo Ngọc Hạp Thông Thư: sáu ngày đại kỵ → ngày kiêng theo việc → hoàng đạo, trực, sao tốt xấu hợp việc. <button type="button" class="pd-lien" data-gioi-thieu="gt-luan">Cách luận ›</button></p>` : `
     <div class="pd-chinh">
@@ -120,10 +130,10 @@ function lyDoNgan(x) {
   const noi = t => t.map((s, i) => i ? chuThuong(s) : s).join(" · ");
   /* Ngày Tốt, Rất tốt (anh Bắc giao 24/11/2026): nêu điều tốt trước, điều kiêng theo sau — không để ngày tốt chỉ hiện một điều kiêng */
   if (!ls.khongCuu.length && ls.bac >= 3 && ls.tot.length) {
-    const t = noi(ls.tot.map(m => gon(m, "")));
+    const t = noi(DAN_Y.dieuThuan(ls,st.viec).map(m => gon(m, ""))) || "Xem luận ngày";
     return ls.kieng.length ? `${t} · có điều kiêng: ${ls.kieng.map(m => gon(m, "")).join(", ")}` : t;
   }
-  const ds = ls.khongCuu.length ? ls.khongCuu : ls.kieng.length ? ls.kieng : ls.tot;
+  const ds = ls.khongCuu.length ? ls.khongCuu : ls.kieng.length ? ls.kieng : DAN_Y.dieuThuan(ls,st.viec);
   /* Sao đã nêu tên ở mục ngày kỵ (Tiểu hồng sa…) thì không nhắc lại ở "Kỵ: …" (1.44.0) */
   const laSao = m => /^Sao xấu kỵ việc này:/.test(boTrang(m.t)), da = new Set(ds.filter(m => !laSao(m)).map(m => gon(m, "")));
   const t = ds.map(m => { if (!laSao(m)) return gon(m, "Kỵ: "); const con = gon(m, "").split(/,\s*/).filter(n => !da.has(n)); return con.length ? "Kỵ: " + con.join(", ") : ""; }).filter(Boolean);
@@ -285,7 +295,8 @@ function lyDoTim(j, a, viec) {
   if (st.kieu === "sach") {
     const ls = luanTheoSach(j, a, viec);
     const luu = ls.kieng.map(m => m.sao ? gonLy(m.t).replace(/^Sao xấu kỵ việc này:\s*/, "sao ") + " kỵ việc này" : gonLy(m.t));
-    return { tot: [...new Set(ls.tot.map(m => gonLy(m.t)))].join(" · "), luu: [...new Set(luu)].join(" · ") };
+    if (viec === "kyket" && ls.tot.some(k => k.t.startsWith("Sao tốt hợp việc: ") && k.t.includes("Giải thần"))) luu.push("Xem lưu ý về Giải thần trong Luận ngày");
+    return { tot: [...new Set(DAN_Y.dieuThuan(ls,viec).map(m => gonLy(m.t)))].join(" · "), luu: [...new Set(luu)].join(" · ") };
   }
   const cd = chamDiem(j, a, viec);
   return { tot: [...new Set(cd.cong)].join(" · "), luu: [...new Set(cd.tru)].join(" · ") };

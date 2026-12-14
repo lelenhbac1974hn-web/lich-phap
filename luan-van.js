@@ -11,23 +11,49 @@
   const khac = (a, daCo) => a.filter(x => !daCo.has(x) && daCo.add(x));
 
   // Giữ từng lý do cùng kết quả đã sinh ra nó, kể cả khi nhiều việc cùng kỵ.
-  function giaiNgay(r) {
-    const lon = r.kieng.filter(k => !k.sao && k.muc === "dai_hung");
-    const luat = r.kieng.filter(k => !k.sao);
+  // Lọc cách diễn đạt, không sửa đối tượng tính mức hoặc bảng sao.
+  function dieuThuan(r, id) {
+    if (id !== "kyket") return r.tot;
+    const dau = "Sao tốt hợp việc: ";
+    return r.tot.flatMap(k => {
+      if (k.t === "Giải thần giải trừ sao xấu") return [];
+      if (!k.t.startsWith(dau)) return [k];
+      const ds = k.t.slice(dau.length).split(", ").filter(t => t !== "Giải thần");
+      return ds.length ? [{...k,t:dau + ds.join(", ")}] : [];
+    });
+  }
+  function giaiNgay(r, id) {
+    const tot = dieuThuan(r,id), luat = r.kieng.filter(k => !k.sao);
+    const lon = luat.filter(k => k.muc === "dai_hung");
     const chinh = r.khongCuu.length ? r.khongCuu : lon.length ? lon :
-      luat.length ? luat : r.bac < 2 ? r.kieng : r.tot;
+      luat.length ? luat : r.bac < 2 ? r.kieng : tot;
     const ten = a => [...new Set(a.map(k => k.t.replace(/^Sao (tốt hợp việc|xấu kỵ việc này): /, "")))].join(" · ");
-    // Giải thần có thể vừa xuất hiện như một phép giải vừa nằm trong danh sách sao.
-    const ly = chinh === r.tot && chinh.some(k => k.t === "Giải thần giải trừ sao xấu")
-      ? ten(chinh.map(k => k.t.startsWith("Sao tốt hợp việc: ") ?
-        {t:k.t.slice("Sao tốt hợp việc: ".length).split(", ").filter(t => t !== "Giải thần").join(", ")} : k).filter(k => k.t))
-      : ten(chinh);
     const con = r.kieng.filter(k => !chinh.includes(k));
-    const luu = r.nhac.map(n => n.t);
-    if (con.length) luu.unshift("Còn kỵ " + ten(con));
-    if (r.khongCuu.length) luu.push("Sao tốt không hóa giải được ngày đại kỵ.");
-    else if (r.bac < 2 && r.tot.length) luu.push("Các điều thuận chưa đủ để đổi kết luận.");
-    return {bac:r.bac, ly:ly || "Ít điều thuận", luu, ky:ten(con)};
+    const giai = tach(r.nhac, "Có Giải thần giải trừ sao xấu: ");
+    const luu = r.nhac.filter(k => !k.t.startsWith("Có Giải thần")).map(k => k.t);
+    const ly = ten(chinh) || "Ít điều thuận được ghi nhận riêng.";
+    const trang = [...new Set(chinh.map(k=>k.trang).filter(Boolean))];
+    const viec = {dongtho:"động thổ",kyket:"ký hợp đồng",khaitruong:"khai trương",xuathanh:"xuất hành"}[id];
+    const ap = [];
+    if (viec) ap.push(r.bac < 2 ? `Theo mức ngày, nên chọn ngày khác để ${viec}.` :
+      r.bac === 2 ? `Ngày ở mức bình thường cho việc ${viec}.` : `Ngày được xếp thuận cho việc ${viec}.`);
+    if (r.khongCuu.length) luu.push("Các sao tốt không hóa giải được ngày đại kỵ.");
+    if (id === "dongtho") {
+      if (luat.some(k=>k.t==="Kỵ làm nhà lớn")) ap.push("Thông Thư tr.109 ghi riêng việc làm nhà lớn. Lịch đang áp dụng cho cả nhóm động thổ. Chưa đủ căn cứ để suy rộng sang sửa chữa nhỏ.");
+      if (luat.some(k=>k.t.startsWith("Lỗ ban sát"))) ap.push("Lỗ Ban sát được ghi cho làm nhà, đặt cọc ở tr.10 và phạt mộc ở tr.108. Cần đối chiếu đúng hạng mục.");
+      if (/Kỵ khởi công/i.test(r.truc.v)) luu.push(`Lời trực ${r.truc.t} ghi kỵ khởi công. Phép xếp mức ngày không coi đây là điều kỵ quyết định.`);
+    }
+    if (id === "kyket" && tach(r.tot,"Sao tốt hợp việc: ").includes("Giải thần"))
+      luu.push("Thông Thư tr.9 nói về giải kiện, không nêu lợi cho ký hợp đồng. Mức hiển thị vẫn gồm Giải thần theo cách tính cũ.");
+    if (id === "khaitruong") ap.push("Bàn giao chưa có phép chấm riêng. Mức trên chỉ dùng để xem khai trương.");
+    if (id === "xuathanh") ap.push(r.bac < 2 ? "Giờ thuận và hướng thuận không giải được điều kỵ của ngày." : "Xem thêm giờ, hướng đi và tuổi người đi ở mục Giờ và xuất hành.");
+    if (r.bac < 2 && r.than.hd) luu.push(`Ngày hoàng đạo (${r.than.t}) vẫn phải xét điều kiêng trên.`);
+    if (id === "dongtho" && luat.some(k=>k.t==="Kỵ làm nhà lớn") && !r.khongCuu.length && !lon.length && luat.length === 1)
+      ap[0] = "Nếu động thổ làm nhà lớn, nên chọn ngày khác.";
+    const ket = r.khongCuu.length ? "Phạm ngày đại kỵ" : lon.length ? "Phạm điều đại hung theo việc" :
+      luat.length ? "Có điều kiêng theo việc" : r.bac<2 ? "Sao kỵ nhiều hơn sao hợp việc" :
+      r.kieng.length ? "Có cả điều thuận và sao kỵ" : r.bac===2 ? "Ít điều thuận" : "Có điều thuận theo phép xét ngày";
+    return {bac:r.bac,ly,luu,ky:ten(con),giai,ap,trang,ket};
   }
 
   function lap(j, viec = "chung") {
@@ -73,14 +99,14 @@
     const viecTranh = [], viecHop = [], apDung = [];
     if (viec === "chung") for (const v of VIEC_KHAC) {
       const r = luanTheoSach(j, am, v);
-      apDung.push({id:v, ...giaiNgay(r)});
+      apDung.push({id:v, ...giaiNgay(r,v)});
       if (daiKy.length) continue;
       if (r.bac <= 1) viecTranh.push({ viec: v, vi: [...new Set([...r.khongCuu, ...r.kieng].map(k => k.sao ? tach([k], "Sao xấu kỵ việc này: ") : [goTen(k.t)]).flat())].slice(0, 3) });
       else if (r.bac >= 3) viecHop.push(v);
     }
     return { j, viec, bac: ls.bac, am: { ngay: am.day, thang: am.month, nhuan: !!am.leap, thangTra: tA }, ccNgay: ccNgay(j),
       than: { ten: th.t, hd: !!th.hd }, truc: { ten: tr.t, g: tr.g }, tu: { ten: tu[0], cat: !!tu[1] },
-      qd, thuan, nghich, go, viecTranh, viecHop, apDung, chung: giaiNgay(ls) };
+      qd, thuan, nghich, go, viecTranh, viecHop, apDung, chung: giaiNgay(ls,viec) };
   }
 
   /* ═════════ KIỂM DÀN Ý — các điều luôn phải đúng; trả danh sách lỗi (rỗng là đạt) ═════════ */
@@ -113,7 +139,7 @@
     }
     return { soDanY: n, soLoi: loi.length, viDuLoi: loi.slice(0, 12), phanBo: dem };
   }
-  window.DAN_Y = { lap, kiem, hoiQuy, goTen, TEN_DOC };
+  window.DAN_Y = { dieuThuan, giaiNgay, lap, kiem, hoiQuy, goTen, TEN_DOC };
 })();
 (function () {
   "use strict";

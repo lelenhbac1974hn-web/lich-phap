@@ -1627,3 +1627,6 @@ html[data-co] .dg-gio b{font-size:13px}
 .pd-ap span{grid-column:1/-1;font-size:.94em;line-height:1.45;overflow-wrap:anywhere}
 .pd-chung summary{padding:12px 0;cursor:pointer;font-weight:600}
 .pd-ap .b0{color:var(--b0)}.pd-ap .b1{color:var(--b1)}.pd-ap .b2{color:var(--b2)}.pd-ap .b3{color:var(--b3)}.pd-ap .b4{color:var(--b4)}
+
+.pd-bang summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--muc)}
+.pd-chung small{color:var(--muc-3);display:block;line-height:1.45}

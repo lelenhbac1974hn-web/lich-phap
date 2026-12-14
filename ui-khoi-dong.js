@@ -160,7 +160,17 @@ document.addEventListener("click", e => {
   else if (b.dataset.buoc) den(st.jd + Number(b.dataset.buoc));
   else if (b.dataset.jd) { den(Number(b.dataset.jd)); doiTab("ngay"); }
   else if (b.dataset.thang) doiThang(Number(b.dataset.thang));
-  else if (b.dataset.viec) { st.viec = b.dataset.viec; ve(); }
+  else if (b.dataset.viec) {
+    st.viec = b.dataset.viec;
+    ve();
+    if (document.body.dataset.tab === "luan" && document.body.dataset.trangLuan !== "gio") $("khung").scrollTop = 0;
+    if (b.classList.contains("pd-ap")) {
+      const dau = $("phan-dinh").querySelector(".pd-bac");
+      dau.tabIndex = -1;
+      dau.focus({preventScroll:true});
+      if (window.matchMedia("(min-width:761px)").matches) dau.scrollIntoView({block:"nearest"});
+    }
+  }
 });
 $("nut-hom-nay").addEventListener("click", () => den(jdLich()));
 $("nut-hom-nay").insertAdjacentHTML("afterbegin", ic("homNay"));
