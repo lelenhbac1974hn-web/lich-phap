@@ -39,9 +39,9 @@ function loiLuan(x) {
   const {chung:r,apDung} = b.danY;
   const dong = apDung.map(o => {
     const ten = VIEC.find(v => v.id === o.id).ten.split(" · ")[0];
-    return `<button type="button" class="pd-ap" data-viec="${o.id}"><b>${esc(ten)}</b>
-      <strong class="${BAC_UI[o.bac].lop}">${esc(BAC_UI[o.bac].t)} ›</strong>
-      <span>${esc(o.ly)}${o.id==="kyket" && o.luu.some(t=>t.includes("giải kiện")) ? " · Xem lưu ý về Giải thần" : ""}${o.ky ? " · Còn kỵ " + esc(o.ky) : ""}</span></button>`;
+    return `<button type="button" class="pd-ap" data-viec="${o.id}"><b>${esc(ten)}${o.id==="kyket"?" · mức cơ sở":""}</b>
+      <strong class="${BAC_UI[o.bac].lop}">${esc(BAC_UI[o.bac].t)}${o.scopeLabel ? "*" : ""} ›</strong>
+      <span>${esc(o.ly)}${o.scopeLabel ? " · " + esc(o.scopeLabel) : ""}${o.ky ? " · Còn kỵ " + esc(o.ky) : ""}</span></button>`;
   }).join("");
   const ghi = a => a.map(t=>`<p>${esc(t)}</p>`).join("");
   const chu = r.bac<2 ? "Điều kỵ quyết định" : "Căn cứ";
@@ -50,7 +50,7 @@ function loiLuan(x) {
     ${r.trang.length ? `<small>${esc("Ngọc Hạp Thông Thư · " + r.trang.map(t=>t.replace("TT ","")).join(" · "))}</small>` : ""}
     <h4>Điều cần lưu ý</h4>
     ${r.ky ? `<p><b>Còn kỵ</b> · ${esc(r.ky)}</p>` : ""}
-    ${r.giai.length ? `<p><b>Giải thần đã giải</b> · ${esc(r.giai.join(", "))}.${r.bac<2?" Điều kỵ quyết định vẫn còn.":""}</p>` : ""}
+    ${r.giai.length ? `<p><b>Giải thần chế hóa theo phép xét</b> · ${esc(r.giai.join(", "))}.${r.bac<2?" Điều kỵ quyết định vẫn còn.":""}</p>` : ""}
     ${ghi(r.luu) || (!r.ky && !r.giai.length ? "<p>Không có lưu ý thêm theo phép xét ngày.</p>" : "")}
     <h4>${dong?"Áp dụng từng việc":"Áp dụng"}</h4>${dong || ghi(r.ap)}
     <details><summary>${thoNgay ? "Lời bình và trích dẫn" : "Lời bình"}</summary>
@@ -72,7 +72,16 @@ function vePhanDinh(x) {
     if (!m) return esc(t);
     return esc(m[1]) + ": " + m[2].split(", ").map(n => tenSao.has(n) && tenSao.get(n).id ? `<button type="button" class="pd-tra" data-sao-id="${esc(tenSao.get(n).id)}">${esc(n)}</button>` : esc(n)).join(", ") + esc(m[3] || "");
   };
-  const liSach = (ds, lop) => ds.map(m => `<li class="${lop}">${noi(boTrang(m.t))}</li>`).join("");
+  const gomCanCu = ds => {
+    const nhom = new Map();
+    for(const k of ds){
+      const id=JSON.stringify([k.t,k.moTa,k.muc]);
+      if(!nhom.has(id))nhom.set(id,{...k,trang:new Set()});
+      if(k.trang)nhom.get(id).trang.add(String(k.trang));
+    }
+    return [...nhom.values()].map(k=>({...k,trang:[...k.trang].join(" · ")}));
+  };
+  const liSach = (ds, lop) => gomCanCu(ds).map(m => `<li class="${lop}">${noi(boTrang(m.t))}</li>`).join("");
   const khongThem = ls.khongCuu.length ? '<li class="rong">Ngoài ngày đại kỵ nêu trên, không phạm thêm</li>' : '<li class="rong">Không phạm</li>';
   /* Ngày lễ, Tết mà mức xấu: một câu cho người xem khỏi hoảng (review 1.30.0, L10) */
   const leLon = sach && soBac <= 1 && x.le.some(l => l.nghi) ? `<p class="pd-le">Hôm nay là ngày lễ. Mức trên chỉ để cân nhắc khi chọn ngày làm việc lớn; còn sum họp, vui lễ vẫn như thường.</p>` : "";
@@ -82,9 +91,10 @@ function vePhanDinh(x) {
   $("lt-kieu").innerHTML = `<span>Kiểu luận · ${esc(viec.ten)}</span>${nutKieu()}`;
   /* Ngày đang luận ghi ngay trên tờ (cùng cách viết với tờ Giờ), người xem khỏi nhìn lên ô ngày ở đầu màn */
   const ngayLuan = `<p class="tg-phu">${nhanNgay(x.j, true)} · ${nhanAm(x.j)} · ngày ${ccNgay(x.j)}</p>`;
-  $("phan-dinh").innerHTML = dau + ngayLuan + `<div class="tg-than">` + (sach ? `
-    <div class="pd-chinh"><div class="pd-bac">${bac.t}</div></div>
+  $("phan-dinh").innerHTML = dau + ngayLuan + `<div class="tg-than">` + boLocPV() + (sach ? `
+    <div class="pd-chinh"><div class="pd-bac">${viec.id==="kyket"?"Cơ sở · ":""}${bac.t}</div></div>
     <div class="pd-ket">${esc(tom ? tom.ket : boTrang(ls.ket))}</div>
+    ${ls.dieuKien.length ? `<details class="pd-bang" open><summary>Điều kiện cần xác định</summary>${gomCanCu(ls.dieuKien).map(k=>`<p>${esc(k.t)} · ${esc(k.moTa)} ${esc(String(k.trang||""))}</p>`).join("")}</details>` : ""}
     ${leLon}
     <hr class="pd-ke">
     ${oTuoi()}
@@ -98,7 +108,7 @@ function vePhanDinh(x) {
         <h4>Kỵ nhỏ — gia chủ cân nhắc</h4><ul>${liSach(ls.kyNho, "nhac") || '<li class="rong">Không có</li>'}</ul></div>`
         : `<div><h4>Điều kiêng</h4><ul>${liSach(ls.kieng, "tru") || khongThem}</ul></div>`}
     </div>
-    ${ls.thamKhao && ls.thamKhao.length ? `<div class="pd-tk"><h4>Sách tham khảo</h4><ul>${ls.thamKhao.map(m => `<li class="${/cat/.test(m.muc) ? "cong" : "tru"}">${esc(m.t)} <small>· ${esc(m.nguon)}</small></li>`).join("")}</ul></div>` : ""}
+    ${ls.thamKhao && ls.thamKhao.length ? `<div class="pd-tk"><h4>Sách tham khảo</h4><ul>${ls.thamKhao.map(m => `<li class="${/cat/.test(m.muc) ? "cong" : "tru"}">${esc(m.t)} <small>· ${esc(m.nguon)}${m.phamVi ? " · " + esc(m.phamVi) : ""}</small></li>`).join("")}</ul></div>` : ""}
     ${ls.nhac.length ? `<ul class="pd-nhac">${liSach(ls.nhac, "nhac")}</ul>` : ""}
     ${tom ? "</details>" : ""}
     ${thongSoNgay(x)}
@@ -126,7 +136,9 @@ const kyNgay = cd => cd.daiKy;
 /* Lý do rút gọn cho hàng tốt xấu ở chân tờ lịch: điều nặng nhất trước (đại kỵ → kiêng → điều tốt), bỏ ghi chú trong ngoặc */
 function lyDoNgan(x) {
   if (st.kieu !== "sach") { const cd = x.cd, ky = kyNgay(cd); return (ky.length ? ky.join(" · ") + " · " : "") + `Trực ${cd.truc.t} · ${cd.than.t}`; }
-  const ls = x.ls, gon = (m, ky) => boTrang(m.t).replace(/\s*\([^)]*\)/g, "").replace(/^Sao tốt hợp việc:\s*/, "").replace(/^Sao xấu kỵ việc này:\s*/, ky);
+  const ls = x.ls;
+  if(ls.scopeLabel) return ls.scopeLabel + " · " + (ls.khongCuu[0]?.t || ls.kieng[0]?.t || "Xem Luận ngày");
+  const gon = (m, ky) => boTrang(m.t).replace(/\s*\([^)]*\)/g, "").replace(/^Sao tốt hợp việc:\s*/, "").replace(/^Sao xấu kỵ việc này:\s*/, ky);
   const noi = t => t.map((s, i) => i ? chuThuong(s) : s).join(" · ");
   /* Ngày Tốt, Rất tốt (anh Bắc giao 24/11/2026): nêu điều tốt trước, điều kiêng theo sau — không để ngày tốt chỉ hiện một điều kiêng */
   if (!ls.khongCuu.length && ls.bac >= 3 && ls.tot.length) {
@@ -147,10 +159,10 @@ function veTomTat(x) {
   const el = $("tom-tat");
   el.className = `tom-tat ${bac.lop}`;
   const ky = kyNgay(cd);
-  const phu = sach ? boTrang((x.ls.khongCuu[0] || x.ls.kieng[0] || { t: x.ls.ket }).t)
+  const phu = sach ? (x.ls.scopeLabel ? lyDoNgan(x) : boTrang((x.ls.khongCuu[0] || x.ls.kieng[0] || { t: x.ls.ket }).t))
     : (ky.length ? ky.join(" · ") + " · " : "") + `Trực ${cd.truc.t} · ${cd.than.t} · Sao ${cd.saoTen}`;
   el.innerHTML = `
-    <span class="tt-nhan">${sach ? "Theo sách" : "Phán định"} · ${esc(viec.ten)}</span>
+    <span class="tt-nhan">${sach ? "Theo sách" : "Phán định"} · ${viec.id==="kyket"?"Ký kết · mức cơ sở":esc(viec.ten)}</span>
     <b class="tt-diem">${sach ? "" : (cd.diem > 0 ? "+" : "") + cd.diem}</b>
     <strong class="tt-bac">${bac.t}</strong>
     <span class="tt-phu">${esc(phu)} <em>›</em></span>
@@ -240,8 +252,9 @@ function veMatGio(x) {
     const mo = g.i === st.gioChon, dang = g.i === nay;
     const ly = [`${g.hd ? "Hoàng đạo" : "Hắc đạo"} · ${g.than}`].concat(ph.xau.map(p => `<span class="dg-xau">${p.ten}</span>`),
       ph.tot.map(p => p.ten), xh ? [`Đón giờ đi: ${ln.t}`] : []).join(" · ");
+    const hdHuong = xh ? duLieuHuongGio(g,ph) : null;
     const nguon = ["hoàng đạo: Thông Thư tr.45–47"].concat(xh ? ["đón giờ đi: Thông Thư tr.117–119"] : [],
-      ph.tot.concat(ph.xau).map(p => `${chuThuong(p.ten)}: ${(p.nguon || "").replace(/\s*\(.*\)$/, "")}`), xh && ph.huong ? ["hướng đi theo giờ: Ngọc hạp ký chữ Hán, quyển 3, tr.55"] : []);
+      ph.tot.concat(ph.xau).map(p => `${chuThuong(p.ten)}: ${(p.nguon || "").replace(/\s*\(.*\)$/, "")}`), hdHuong?.status === "VALID" ? ["hướng đi theo giờ: " + esc(hdHuong.provenance.nguon)] : []);
     const luan = mo && !ph.duCanCu ? '<div class="dg-luan"><p>Thiếu dữ liệu phép giờ cho việc đang chọn.</p></div>' : mo ? `<div class="dg-luan">
         ${xh ? XuatHanh.chiTiet(x,jG,g,ph,m) : `<p class="dg-ket"><b>${esc(tenViec)} · ${m[0]}</b> (${g.khung} giờ). ${ph.xau.length
           ? `Phạm ${ph.xau.map(p => p.ten).join(", ")}, nên ${ph.tran === 0 ? "tránh hẳn giờ này" : "chọn giờ khác"}.`
@@ -253,7 +266,7 @@ function veMatGio(x) {
         ${xh ? `<p class="dg-tho">${ln.y[0]},<br>${ln.y[1]}.<br>${ln.y[2]},<br>${ln.y[3]}.</p>` : ""}
         ${ph.tot.length ? `<p>Giờ này còn là ${ph.tot.map(p => `<b>${chuThuong(p.ten)}</b> — ${p.loi}`).join("; ")}.</p>` : ""}
         ${ph.xau.length ? `<p class="dg-pham">Điều kỵ theo giờ · ${ph.xau.map(p => `<b>${p.ten}</b>${p.han ? ` ${p.han}` : ""} — ${p.loi}`).join("; ")}.</p>` : ""}
-        ${xh && ph.huong ? `<p>Hướng xuất hành theo giờ · ${ph.huong}.</p>` : ""}
+        ${xh ? `<p>Hướng xuất hành theo giờ · ${hdHuong.status === "VALID" ? esc(hdHuong.provenance.raw) : "Chưa đủ căn cứ"}.</p>` : ""}
         <p class="dg-xung">Giờ xung con giáp <b>${g.xung}</b></p>
         <p class="dg-nguon">Theo ${nguon.join(" · ")}.</p>
       </div>` : "";
@@ -286,16 +299,21 @@ function veMatGio(x) {
 const KHOANG_TIM = [[31, "1 tháng"], [92, "3 tháng"], [183, "6 tháng"], [365, "1 năm"]];
 function locNgayTot(tu, soNgay, viec, muc) {
   const r = [];
-  for (let j = tu; j < tu + soNgay; j++) { const a = amCuaJd(j), b = bacTheoKieu(j, a, viec); if (b >= muc) r.push({ j, a, b }); }
+  for (let j = tu; j < tu + soNgay; j++) {
+    const a = amCuaJd(j);
+    if(st.kieu==="sach") { const ls=luanTheoSach(j, a, viec, window.phamViChon?.(viec) ?? null); if(ls.bacCanhBao>=muc) r.push({j,a,b:ls.bac}); }
+    else { const b=bacTheoKieu(j,a,viec); if(b>=muc) r.push({j,a,b}); }
+  }
   return r;
 }
 const gonLy = s => boTrang(s).replace(/\s*\([^)]*\)/g, "").replace(/^Sao tốt hợp việc:\s*/, "").trim();
 /* Điều tốt chính và lưu ý (điều kiêng còn lại) của một ngày đạt mức */
 function lyDoTim(j, a, viec) {
   if (st.kieu === "sach") {
-    const ls = luanTheoSach(j, a, viec);
+    const ls = luanTheoSach(j, a, viec, window.phamViChon?.(viec) ?? null);
     const luu = ls.kieng.map(m => m.sao ? gonLy(m.t).replace(/^Sao xấu kỵ việc này:\s*/, "sao ") + " kỵ việc này" : gonLy(m.t));
-    if (viec === "kyket" && ls.tot.some(k => k.t.startsWith("Sao tốt hợp việc: ") && k.t.includes("Giải thần"))) luu.push("Xem lưu ý về Giải thần trong Luận ngày");
+    if(ls.scopeLabel) luu.push(ls.scopeLabel);
+    luu.push(...new Set(ls.nhac.filter(m=>["co_dieu_kien","che_hoa","pham_vi"].includes(m.vaiTro)).map(m=>gonLy(m.t))));
     return { tot: [...new Set(DAN_Y.dieuThuan(ls,viec).map(m => gonLy(m.t)))].join(" · "), luu: [...new Set(luu)].join(" · ") };
   }
   const cd = chamDiem(j, a, viec);
@@ -314,7 +332,7 @@ function veTimNgay() {
   let goiY = "";
   if (ds.length < 3 && !st.timTu) {
     const sau = KHOANG_TIM.find(([n]) => n > kh);
-    if (sau) { const so = locNgayTot(hom, sau[0], viec.id, muc).length; if (so > ds.length) goiY = `<button type="button" class="tn-goi" data-tim-khoang="${sau[0]}">${esc(viec.ten)} ít ngày hợp. <u>Xem ${sau[1]} tới: ${so} ngày ›</u></button>`; }
+    if (sau) { const so = locNgayTot(hom, sau[0], viec.id, muc).length; if (so > ds.length) goiY = `<button type="button" class="tn-goi" data-tim-khoang="${sau[0]}">Ít ngày đạt ngưỡng. <u>Xem ${sau[1]} tới: ${so} ngày ›</u></button>`; }
   }
   const chonTim = st.timChon || st.jd;
   let thangTruoc = "", dong = "";
@@ -324,15 +342,15 @@ function veTimNgay() {
     dong += `<li class="tn-dong${j === chonTim ? " sang" : ""}" data-tim-chon="${j}" tabindex="0">
       <button type="button" class="tn-so${thu === 0 ? " cn" : ""}" data-jd="${j}" aria-label="Mở tờ lịch ngày ${ngayVN(j)}"><b>${d}</b><small>${THU_NGAN[thu]}</small></button>
       <span class="tn-nd"><b>${k === 0 ? "Hôm nay · " : k === 1 ? "Ngày mai · " : ""}${a.day}/${a.month}${a.leap ? " nhuận" : ""} âm</b>${ld.tot ? `<span>${esc(ld.tot)}</span>` : ""}${viec.id==="xuathanh" && XuatHanh.canhBao(j)?`<em>${XuatHanh.canhBao(j)}</em>`:""}${ld.luu ? `<em>Lưu ý: ${esc(ld.luu)}</em>` : ""}</span>
-      <span class="tn-muc ${BAC_UI[b].lop}">${BAC_UI[b].t}<i></i></span></li>`;
+      <span class="tn-muc ${BAC_UI[b].lop}">${BAC_UI[b].t}${viec.id==="kyket"?"*":""}<i></i></span></li>`;
   });
   el.innerHTML = `
     <div class="tg-dau pd-dau"><h3 class="tn-ten">Tìm ngày tốt</h3>${nutKieu()}</div>
-    <div class="tn-loc">
+    ${boLocPV()}${viec.id==="kyket" ? '<small>* Mức ngày cơ sở. Chưa có phép riêng cho ký hợp đồng.</small>' : ""}<div class="tn-loc">
       <span>Trong</span><div class="sx-chip">${KHOANG_TIM.map(([n, t]) => chip("data-tim-khoang", n, st.timTu ? null : kh, t)).join("")}</div>
       <span>Mức</span><div class="sx-chip">${chip("data-tim-muc", 3, muc, "Tốt trở lên")}${chip("data-tim-muc", 4, muc, "Chỉ Rất tốt")}</div>
     </div>
-    <p class="tn-tom"><button type="button" id="tim-tuy-chon">Chọn khoảng ngày ›</button> <b>${ds.length} ngày</b> hợp ${esc(viec.ten)} từ ${ngayVN(tu)} đến ${ngayVN(tu + kh - 1)}</p>
+    <p class="tn-tom"><button type="button" id="tim-tuy-chon">Chọn khoảng ngày ›</button> <b>${ds.length} ngày</b> đạt ngưỡng ${viec.id==="kyket"?"cơ sở, chưa xét riêng hợp đồng":esc(viec.ten)} từ ${ngayVN(tu)} đến ${ngayVN(tu + kh - 1)}</p>
     ${goiY}
     ${ds.length ? `<ul class="tn-ds">${dong}</ul>` : `<p class="tn-rong">Không có ngày nào đạt mức này trong khoảng đã chọn.</p>`}`;
   /* Quay lại thẻ: dòng đang đánh dấu nằm giữa vùng nhìn, khỏi cuộn tìm */
@@ -355,7 +373,8 @@ function veLichThang(x) {
   };
   for (let i = lech; i > 0; i--) o += oNgoai(dau - i);
   for (let n = 0; n < soNgay; n++) {
-    const j = dau + n, am = amCuaJd(j), bacNgay = bacTheoKieu(j, am, st.viec);
+    const j = dau + n, am = amCuaJd(j), lsNgay = st.kieu==="sach" ? luanTheoSach(j, am, st.viec, window.phamViChon?.(st.viec) ?? null) : null, bacNgay = lsNgay ? lsNgay.bac : bacTheoKieu(j, am, st.viec);
+    const dk = lsNgay?.scopeLabel || "";
     const le = leCuaNgay(j), thu = thuCuaJd(j);
     const lop = ["o", BAC_UI[bacNgay].lop];
     if (j === st.jd) lop.push("chon");
@@ -368,14 +387,14 @@ function veLichThang(x) {
     const td = nhacTuDong(j);
     const ten = nh.map(n => n.ten).concat(vh.map(v => v.ten), td.map(o => o.ten), le.length ? [le[0].ten] : []).join(" · ");
     /* Đọc màn hình: đọc đủ ngày, ngày âm, mức tốt xấu (review L7) */
-    const nhanO = `${nhanNgay(j, true)} · ${nhanAm(j)} · ${BAC_UI[bacNgay].t}${ten ? " · " + ten : ""}`;
+    const nhanO = `${nhanNgay(j, true)} · ${nhanAm(j)} · ${BAC_UI[bacNgay].t}${dk ? " · " + dk : ""}${ten ? " · " + ten : ""}`;
     /* Luật giao diện 9: tối đa 3 dấu, không dấu nào đè số — vạch tốt xấu ở đáy; góc phải trên tối đa hai chấm:
        vàng = lễ tết, xanh dương = việc hoặc ngày nhắc người dùng ghi. Biểu tượng lễ lớn chỉ hiện trên tờ lịch ngày đó. */
     const cham = (le.length ? '<i class="c-le"></i>' : "") + (nh.length || vh.length || td.length ? '<i class="c-ta"></i>' : "");
-    o += `<button type="button" class="${lop.join(" ")}" data-jd="${j}" aria-label="${esc(nhanO)}" title="${esc(`${BAC_UI[bacNgay].t} · ${ccNgay(j)}${ten ? " · " + ten : ""}`)}">
+    o += `<button type="button" class="${lop.join(" ")}" data-jd="${j}" aria-label="${esc(nhanO)}" title="${esc(`${BAC_UI[bacNgay].t} · ${ccNgay(j)}${dk ? " · " + dk : ""}${ten ? " · " + ten : ""}`)}">
       ${cham ? `<span class="o-goc" aria-hidden="true">${cham}</span>` : ""}
       <span class="o-duong">${n + 1}</span>
-      <span class="o-am${am.day === 1 || am.day === 15 ? " moc" : ""}">${amTxt}</span>
+      <span class="o-am${am.day === 1 || am.day === 15 ? " moc" : ""}">${amTxt}${dk ? "*" : ""}</span>
       <span class="o-cham"></span>
     </button>`;
   }
@@ -397,7 +416,8 @@ function veLichThang(x) {
       <div class="nc-so" aria-hidden="true">${xd}</div>
       <div class="nc-giua">
         <div class="nc-ngay">${esc(nhanNgay(x.j, true))} · <span>${esc(nhanAm(x.j))}</span></div>
-        <div class="nc-muc"><b>${xb.t}</b><span>${esc(ccNgay(x.j))}</span></div>
+        <div class="nc-muc"><b>${xb.t}${st.kieu==="sach" && x.ls.scopeLabel ? "*" : ""}</b><span>${esc(ccNgay(x.j))}</span></div>
+        ${st.kieu==="sach" && x.ls.scopeLabel ? `<small>${esc(x.ls.scopeLabel)}</small>` : ""}
         ${xghi ? `<div class="nc-ghi">${xghi}</div>` : ""}
       </div>
     </div>
@@ -415,6 +435,6 @@ function veLichThang(x) {
     <div class="luoi dau-thu">${["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((t, i) => `<div class="${i === 6 ? "do" : ""}">${t}</div>`).join("")}</div>
     <div class="luoi">${o}</div>
     ${ngayChon}
-    <div class="chu-thich">${chuThich}</div>`;
+    <div class="chu-thich">${chuThich}${st.kieu==="sach" ? "<div>* Mức cơ sở, cần xét phạm vi riêng.</div>" : ""}</div>`;
 }
 

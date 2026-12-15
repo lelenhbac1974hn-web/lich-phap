@@ -106,7 +106,7 @@ const thuCuaJd = j => (j + 1) % 7; // 0 = Chủ Nhật
 
 /* kieu: "sach" = luận theo sách (luan-sach.js, mặc định từ bản 1.16.0), "sao" = cộng sao (thang điểm); nhớ lựa chọn của người dùng */
 const st = { jd: jdLich(), viec: "chung", kieu: (() => { try { return localStorage.getItem("lichphap:kieu-luan") === "sao" ? "sao" : "sach"; } catch (e) { return "sach"; } })() };
-const bacTheoKieu = (j, am, viec) => st.kieu === "sach" ? luanTheoSach(j, am, viec).bac : chamDiem(j, am, viec).bac;
+const bacTheoKieu = (j, am, viec) => st.kieu === "sach" ? luanTheoSach(j, am, viec, window.phamViChon?.(viec) ?? null).bac : chamDiem(j, am, viec).bac;
 
 /* ── Gom toàn bộ thông tin một ngày ── */
 function thongTin(j, viec) {
@@ -119,7 +119,7 @@ function thongTin(j, viec) {
     thu: thuCuaJd(j),
     le: leCuaNgay(j),
     cd: chamDiem(j, am, viec),
-    ls: luanTheoSach(j, am, viec),
+    ls: luanTheoSach(j, am, viec, window.phamViChon?.(viec) ?? null),
     gio: gioTrongNgay(j),
     tiet: tietKhi(j),
     ccNgay: ccNgay(j),

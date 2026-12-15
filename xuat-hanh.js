@@ -2,7 +2,7 @@
 // Điểm ngày và giờ giữ độc lập. Dữ liệu người đi chỉ tồn tại trong phiên này.
 const XuatHanh = (() => {
   let nam = null, huong = "";
-  const phuong = ["Bắc","Đông Bắc","Đông","Đông Nam","Nam","Tây Nam","Tây","Tây Bắc"];
+  const phuong = PHUONG_XUAT_HANH;
   const nap = "Kim Hỏa Mộc Thổ Kim Hỏa Thủy Thổ Kim Mộc Thủy Thổ Hỏa Mộc Thủy Kim Hỏa Mộc Thổ Kim Hỏa Thủy Thổ Kim Mộc Thủy Thổ Hỏa Mộc Thủy".split(" ");
   const hanh = k => nap[Math.floor(k/2)];
   const vong = ["Mộc","Hỏa","Thổ","Kim","Thủy"];
@@ -62,17 +62,9 @@ const XuatHanh = (() => {
       <div>Ngày ${BAC_UI[b].t.toLowerCase()} (${st.kieu==="sach"?"Theo sách":"Cộng sao"}) · ${tuoi(x.j)}</div>
       ${j!==x.j?`<div>Từ 23h, giờ và hướng theo ${ccNgay(j)}. Tuổi theo ngày dân sự.</div>`:""}</div>`;
   }
-  // HN01 q.3 tr.55. Chỉ đối chiếu hướng có trong bảng, không suy thuận cho hướng không nêu.
+  // API cũ giữ kiểu true/false/null nhưng cùng đọc nguồn huong_gio.
   function theoGio(i,h) {
-    const k=phuong.indexOf(h);
-    if(k<0)return null;
-    if([0,5].includes(i))return k===5?true:k===1?false:null;
-    if([1,7,10].includes(i))return k===7?true:k===3?false:null;
-    if(i===2)return false;
-    if(i===3)return k===4;
-    if(i===4||i===6)return k===0;
-    if(i===8)return k!==0;
-    return i===9||i===11?true:null;
+    return ketQuaHuongGio(docHuongGio(window.GIO_PHEP?.huong_gio,i),h).value;
   }
   // So sánh các mức đã tính, không cộng điểm hướng hoặc tuổi.
   function kyNgay(j) {
@@ -80,8 +72,7 @@ const XuatHanh = (() => {
     return a.day===1?"Tây":a.day===8?"Nam":a.day===15?"Đông":amCuaJd(j+1).day===1?"Bắc":"";
   }
   function huongGio(g,ph) {
-    if(!huong || typeof ph.huong!=="string" || !ph.huong.trim())return null;
-    return theoGio(g.i,huong);
+    return ketQuaHuongGio(duLieuHuongGio(g,ph),huong);
   }
   function soSanh(x,j,rows) {
     if(!huong)return null;
@@ -94,7 +85,7 @@ const XuatHanh = (() => {
     const thieu=nam && (nam>x.am.year || xung(x.j,nam)==null);
     if(nam && !thieu && xung(x.j,nam))ly.push("Ngày xung đúng tuổi");
     const ds=rows.map(({g,ph,m})=>{
-      const h=huongGio(g,ph);
+      const huongEvidence=huongGio(g,ph), h=huongEvidence.value;
       const xungChi=nam && !thieu && g.xung===CHI[(nam+8)%12];
       const xau=["b0","b1"].includes(m[1]);
       const tot=["b3","b4"].includes(m[1]);
@@ -104,7 +95,7 @@ const XuatHanh = (() => {
       const tranh=xau||h===false||ly.length>0||ph.xau.length>0;
       const khuyet=!ph.duCanCu||h==null||thieu;
       const hop=!tranh&&!khuyet&&tot&&h===true&&!xungChi;
-      return {g,h,canh,hop,tranh,khuyet};
+      return {g,h,huongEvidence,canh,hop,tranh,khuyet};
     });
     const goi=ds.filter(o=>o.hop), thieuGio=ds.some(o=>o.khuyet&&!o.tranh);
     const title=ly.length?"Không có giờ phù hợp":thieu?"Không đủ căn cứ về tuổi":goi.length?
@@ -122,7 +113,11 @@ const XuatHanh = (() => {
   function dong(x,g,ph) {
     const ds=[];
     if(nam && nam<=x.am.year && g.xung===CHI[(nam+8)%12]) ds.push("Xung chi tuổi");
-    if(huong && ph.huong && theoGio(g.i,huong)===false) ds.push("Kỵ hướng "+huong);
+    if(huong){
+      const h=huongGio(g,ph).value;
+      if(h===false)ds.push("Kỵ hướng "+huong);
+      else if(h===null)ds.push("Chưa đủ căn cứ về hướng giờ");
+    }
     return ds.length?`<span class="xh-luu">${ds.join(" · ")}</span>`:"";
   }
   function chiTiet(x,j,g,ph,m) {
@@ -138,7 +133,7 @@ const XuatHanh = (() => {
       ds.push(`<b>${ten(nam)}</b> · ${tuoi(x.j)} (Thông Thư tr.137–140). Giờ ${g.chi} ${gioXung?"xung":"không xung"} chi tuổi. Nạp âm giờ ${g.can} ${g.chi} thuộc ${h}, ${quanHe(a,h)} (tr.119).`);
     }else if(nam)ly.push("ngày trước năm sinh");
     if(huong){
-      const k=huongGio(g,ph);
+      const k=huongGio(g,ph).value;
       const am=amCuaJd(j), ky=kyNgay(j);
       if(k===false)ly.push("hướng kỵ theo giờ");
       if(ky===huong)ly.push("hướng kỵ theo ngày âm");
