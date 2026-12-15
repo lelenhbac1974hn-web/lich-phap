@@ -64,62 +64,25 @@
     const LG = window.LUAN_GIAI, n = thongTinNgay(j, am);
     return LG.quyTac.filter(q => LG.khongCuu.ds.includes(q.id) && khop(q, n)).map(q => q.ten.split(" (")[0]);
   }
-  /* ── Lớp nâng cao: xét tuổi người (cưới hỏi: trai và gái; nhập trạch: gia chủ) ──
-     nguoi = { trai, gai, giaChu } là năm sinh âm lịch; tuổi tính theo tuổi mụ (năm âm của ngày xét − năm sinh + 1).
-     Trả về các điều tốt / kiêng / nhắc để gộp vào luận theo sách. Bảng ở LUAN_GIAI.tuoi (luan-giai-bo-sung.json). */
-  const chiNam = y => CHI[(y + 8) % 12];
-  const ccNamSinh = y => CAN[(y + 6) % 10] + " " + chiNam(y);
+  /* Châu đường là phép theo ngày. Tuổi tra riêng ở ui-nang-cao.js. */
   function chuDuong(j, am, T) {
     const dauThang = j - am.day + 1, du = amCuaJd(dauThang + 29).day === 30, v = T.vong;
     const i0 = v.indexOf(du ? T.khoiDu : T.khoiThieu), buoc = (am.day - 1) % 8;
     return v[((i0 + (du ? buoc : -buoc)) % 8 + 8) % 8];
   }
-  function xetTuoi(j, am, viecId, nguoi, LG) {
-    const T = LG.tuoi, tot = [], kieng = [], nhac = [], tr = s => "(" + s + ")";
-    if (!T) return { tot, kieng, nhac, thieu: true };
-    nguoi = nguoi || {};
-    const nam = am.year, chiN = chiNam(nam), canChiNgay = CAN[(j + 9) % 10] + " " + CHI[(j + 1) % 12];
-    const xung = (y, ai) => { if (y && (T.xungTuoi.bang[canChiNgay] || []).includes(ccNamSinh(y))) kieng.push({ t: `Ngày ${canChiNgay} xung tuổi ${ai} (${ccNamSinh(y)})`, muc: "hung", lon: 1, trang: "TT tr.137–140" }); };
-    const tamTai = (y, ai) => { if (y && (T.tamTai[chiNam(y)] || []).includes(chiN)) kieng.push({ t: `Năm ${chiN}: ${ai} tuổi ${chiNam(y)} gặp Tam tai — tránh việc lớn mới khởi`, muc: "hung", trang: T.tamTai.trang }); };
-    if (viecId === "cuoihoi") {
+  function xetLe(j, am, viecId, LG) {
+    const T = LG.tuoi, tot = [], kieng = [], nhac = [];
+    if (viecId === "cuoihoi" && T?.chuDuong) {
       /* Châu đường không cần tuổi: chỉ luận tháng đủ thiếu, không luận tiết khí */
       const cd = chuDuong(j, am, T.chuDuong);
       if (T.chuDuong.tot.includes(cd)) tot.push({ t: `Châu đường ngày cưới rơi chữ ${cd} — tốt`, muc: "cat", nd: 1, trang: T.chuDuong.trang });
       else if (T.chuDuong.chanhKy.includes(cd)) kieng.push({ t: `Châu đường ngày cưới rơi chữ ${cd} — chánh kỵ`, muc: "hung", lon: 1, trang: T.chuDuong.trang });
       else nhac.push({ t: `Châu đường rơi chữ ${cd} — kỵ nếu còn cha mẹ chồng`, trang: T.chuDuong.trang });
-      const { trai, gai } = nguoi || {};
-      if (!trai && !gai) return { tot, kieng, nhac, thieu: true };
-      if (gai) {
-        const tuoi = nam - gai + 1;
-        if (T.kimLauCuoi.donVi.includes(tuoi % 10)) kieng.push({ t: `Cô dâu ${tuoi} tuổi (tuổi mụ) phạm Kim lâu — năm nay không nên cưới`, muc: "hung", lon: 1, trang: T.kimLauCuoi.trang });
-        if (T.hungNien.gai[chiNam(gai)] === chiN) kieng.push({ t: `Năm ${chiN} là năm hung niên của cô dâu tuổi ${chiNam(gai)}`, muc: "hung", lon: 1, trang: T.hungNien.trang });
-        const dl = T.daiLoi[chiNam(gai)], th = am.month, k = dl ? dl.findIndex(c => c.includes(th)) : -1;
-        if (k === 0) tot.push({ t: `Tháng ${th} là tháng Đại lợi của cô dâu tuổi ${chiNam(gai)}`, muc: "cat", nd: 1, trang: T.daiLoi.trang });
-        else if (k >= 4) kieng.push({ t: `Tháng ${th}: ${T.daiLoi.ten[k]}`, muc: "hung", lon: 1, trang: T.daiLoi.trang });
-        else if (k > 0) nhac.push({ t: `Tháng ${th}: ${T.daiLoi.ten[k]}`, trang: T.daiLoi.trang });
-        tamTai(gai, "cô dâu"); xung(gai, "cô dâu");
-      }
-      if (trai) {
-        if (T.hungNien.trai[chiNam(trai)] === chiN) kieng.push({ t: `Năm ${chiN} là năm hung niên của chú rể tuổi ${chiNam(trai)}`, muc: "hung", lon: 1, trang: T.hungNien.trang });
-        tamTai(trai, "chú rể"); xung(trai, "chú rể");
-      }
-    } else if (viecId === "nhaptrach") {
-      const y = nguoi.giaChu;
-      if (!y) return { tot, kieng, nhac, thieu: true };
-      const tuoi = nam - y + 1, chuc = Math.floor(tuoi / 10), dv = tuoi % 10, KL = T.kimLauNha;
-      const cung = dv === 0 ? (chuc === 5 ? "Trung cung" : KL.vong[KL.chuc[chuc]]) : KL.vong[(KL.chuc[chuc] + dv) % 8];
-      if (KL.pham[cung]) nhac.push({ t: `Gia chủ ${tuoi} tuổi (tuổi mụ) rơi cung ${cung}: ${KL.pham[cung]} (sách ghi cho cất nhà)`, trang: KL.trang });
-      const ho = ((chuc - 1 + dv) % 6 + 6) % 6;
-      if (T.hoangOc.xau.includes(ho)) nhac.push({ t: `Gia chủ ${tuoi} tuổi rơi ${T.hoangOc.cung[ho]} (Hoang ốc, sách ghi cho cất nhà)`, trang: T.hoangOc.trang });
-      tamTai(y, "gia chủ"); xung(y, "gia chủ");
     }
     return { tot, kieng, nhac, thieu: false };
   }
-  /* Ngày xung tuổi người đang xét — dùng chung cho Cộng sao */
-  function kyTuoi(j, am, viecId) {
-    const LG = window.LUAN_GIAI, x = xetTuoi(j, am, viecId, window.LP_NGUOI, LG);
-    return x.kieng.filter(k => /^Ngày .* xung tuổi/.test(k.t)).map(k => k.t);
-  }
+  // Điểm cộng sao độc lập với phần tra theo tuổi.
+  function kyTuoi() { return []; }
   function luanTheoSach(j, am, viecId = "chung") {
     const LG = window.LUAN_GIAI;
     if (!LG) throw new Error("Chưa nạp luan-giai.js");
@@ -163,10 +126,10 @@
     /* 3b. Lớp nâng cao: tuổi người */
     let tuoiThieu = false;
     if (viecId === "cuoihoi" || viecId === "nhaptrach") {
-      const tu = xetTuoi(j, am, viecId, window.LP_NGUOI, LG);
+      const tu = xetLe(j, am, viecId, LG);
       tuoiThieu = tu.thieu;
       tot.push(...tu.tot); kieng.push(...tu.kieng); nhac.push(...tu.nhac);
-      if (tu.thieu) nhac.push({ t: viecId === "cuoihoi" ? "Chưa nhập năm sinh chú rể, cô dâu — mới xét ngày, chưa xét tuổi" : "Chưa nhập năm sinh gia chủ — mới xét ngày, chưa xét tuổi" });
+
     }
     /* 4. Xếp mức */
     let bac, ket;
@@ -177,12 +140,12 @@
       const cat = tot.filter(t => t.nd && t.muc && /cat/.test(t.muc)).length;
       if (khongCuu.length) { bac = 0; ket = "Phạm ngày đại kỵ — sách dạy sao tốt không cứu được"; }
       else if (kyLon.some(k => k.muc === "dai_hung")) { bac = 0; ket = "Phạm kỵ lớn — sách ghi đại hung cho việc này"; }
-      else if (kyLon.length) { bac = 1; ket = "Phạm kỵ lớn theo tuổi — nên tránh"; }
+      else if (kyLon.length) { bac = 1; ket = "Phạm kỵ lớn theo ngày lễ"; }
       else {
         const d = (than.hd ? 1 : 0) + (trucTot ? 1 : 0) + Math.min(saoTot.length, 2) + cat;
         bac = d >= 4 ? 4 : d >= 2 ? 3 : 2;
         ket = (bac === 4 ? "Không phạm kỵ lớn, nhiều điều tốt" : bac === 3 ? "Không phạm kỵ lớn, có điều tốt" : "Không phạm kỵ lớn, ít điều tốt") +
-          (kyNho.length ? ` · ${kyNho.length} kỵ nhỏ, gia chủ cân nhắc` : "");
+          (kyNho.length ? ` · ${kyNho.length} kỵ nhỏ, cần cân nhắc` : "");
       }
       return { bac, ket, khongCuu, kieng, kyLon, kyNho, thamKhao, tot, nhac, than, truc, tuoiThieu };
     }

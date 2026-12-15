@@ -1630,3 +1630,5 @@ html[data-co] .dg-gio b{font-size:13px}
 
 .pd-bang summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--muc)}
 .pd-chung small{color:var(--muc-3);display:block;line-height:1.45}
+
+.nc-doc{line-height:1.5;font-size:14px}.nc-doc p{margin:7px 0}.nc-o input{font-size:16px}.nc-tuoi .nc-o{grid-template-columns:1fr 86px 1fr}.nc-tuoi em{overflow-wrap:anywhere}

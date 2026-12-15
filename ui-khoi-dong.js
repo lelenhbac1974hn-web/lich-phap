@@ -33,6 +33,7 @@ function veDaiViec() {
 }
 
 function ve() {
+  giuViecHopLe();
   const x = thongTin(st.jd, st.viec);
   veDaiViec();
   veToLich(x);
