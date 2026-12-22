@@ -92,7 +92,7 @@ function dongTam(nguoiDung) {
 document.addEventListener("keydown", e => { if (e.key === "Escape") dongTam(true); });
 
 /* ── Giới thiệu chương trình · căn cứ xem sao · tài liệu ── */
-const PHIEN_BAN = "1.54.0";
+const PHIEN_BAN = "1.54.2";
 /* Menu hệ thống (bấm logo 曆): danh sách mục, mỗi mục mở một trang con có nút quay lại.
    Thêm tùy chọn sau này: thêm một dòng vào MENU và nội dung trang trong trangMenu. */
 const MENU = [
@@ -252,7 +252,7 @@ function moGioiThieu(muc) {
   /* Dải chọn ở trang Giao diện gạt ngang, không xuống dòng: đưa lựa chọn đang dùng vào vùng nhìn */
   /* Chỉ gạt khi lựa chọn đang dùng nằm ngoài vùng nhìn (lúc mới mở trang); đổi lựa chọn thì dải đứng yên chỗ người dùng đang gạt */
   const canChip = () => el.querySelectorAll(".mn-chips").forEach(r => { const d = r.querySelector(".dang"); if (!d) return; const x = d.offsetLeft - r.offsetLeft; if (x < r.scrollLeft || x + d.offsetWidth > r.scrollLeft + r.clientWidth) r.scrollLeft = Math.max(0, x - (r.clientWidth - d.offsetWidth) / 2); });
-  el.querySelector(".tam").addEventListener("click", e => {
+  el.querySelector(".tam").addEventListener("click", async e => {
     const m = e.target.closest("[data-mn]"), lui = e.target.closest("[data-mn-lui]");
     if (m) { veTrang(m.dataset.mn, 40); canChip(); return; }
     if (lui) return veMenu(-40);
@@ -261,12 +261,12 @@ function moGioiThieu(muc) {
     if (td) {
       const namNhap = el.querySelector("#mn-nam-sinh").value;
       let daLuu;
-      if (td.dataset.nhacRam) daLuu = datNhacRam(td.dataset.nhacRam === "1");
-      else if ("xoaNam" in td.dataset) daLuu = datNamSinh(null);
+      if (td.dataset.nhacRam) daLuu = await khoaGhiNhac(() => datNhacRam(td.dataset.nhacRam === "1"));
+      else if ("xoaNam" in td.dataset) daLuu = await khoaGhiNhac(() => datNamSinh(null));
       else {
         const n = Number(el.querySelector("#mn-nam-sinh").value);
         if (!namSinhHopLe(n) || n > new Date().getFullYear()) { const b = el.querySelector("#mn-nam-bao"); b.textContent = "Nhập năm sinh từ 1900 đến năm hiện tại."; b.classList.add("loi"); return; }
-        daLuu = datNamSinh(n);
+        daLuu = await khoaGhiNhac(() => datNamSinh(n));
       }
       const y = el.querySelector(".tam-cuon").scrollTop;
       veTrang("nhac-tu-dong"); el.querySelector(".tam-cuon").scrollTop = y;
